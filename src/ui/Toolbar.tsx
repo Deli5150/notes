@@ -69,6 +69,7 @@ function moreMenu(phone = false): MenuItem[] {
     { separator: true },
     { label: 'Find in Note', shortcut: `${MOD}F`, disabled: !useEditorRef.getState().editor, onClick: find },
     { label: 'Lines & Grids', submenu: paperMenu(note) },
+    { label: 'Link Previews', checked: Boolean(note && !note.locked && note.linkPreviews !== false), disabled: !note || Boolean(note.locked), onClick: () => note && useStore.getState().updateNote(note.id, { linkPreviews: note.linkPreviews === false }) },
     { label: 'Checklist', submenu: checklistMenu() },
     { separator: true },
     { label: 'Sort Checked Items to Bottom', checked: settings.sortChecked, onClick: () => useStore.getState().setSettings({ sortChecked: !settings.sortChecked }) },

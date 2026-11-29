@@ -1,4 +1,5 @@
 import { escapeHtml } from '../lib/content'
+import { canvasPicture } from './picture'
 import { saveCanvas, type CanvasScene } from './state'
 
 // Excalidraw files (.excalidraw, the JSON excalidraw.com saves) as notes: each one a note with an
@@ -17,8 +18,7 @@ export async function excalidrawToHtml(json: string, title: string): Promise<str
   const data = restore(scene as never, null, null)
   const elements = data.elements.filter((e) => !e.isDeleted)
   if (!elements.length) throw new Error('the drawing is empty')
-  const blob = await exportToBlob({ elements, appState: { ...data.appState, exportBackground: true, exportWithDarkMode: false, exportScale: 2 }, files: data.files, mimeType: 'image/png', exportPadding: 24 })
-  const png = new Uint8Array(await blob.arrayBuffer())
+  const png = await canvasPicture(exportToBlob, elements, data.appState, data.files)
   const a = await saveCanvas(serializeAsJSON(elements, data.appState, data.files, 'local'), png)
   return `<h1>${escapeHtml(title)}</h1><figure data-attachment data-att="${a.att}" data-kind="canvas" data-strokes="${a.strokes}" data-mime="image/png" data-name="Canvas" data-size="${a.size}" data-width="large"></figure>`
 }

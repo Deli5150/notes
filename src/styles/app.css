@@ -3450,10 +3450,9 @@ body.is-float-window {
   --ui-font: var(--ui-font);
 }
 
-/* A canvas in a note: a picture with a light frame, so a white drawing reads on any theme. */
+/* A canvas in a note: usually see-through with a white outline round the drawing (src/canvas/picture.ts). */
 .att.is-canvas img {
   border-radius: 10px;
-  box-shadow: 0 0 0 1px var(--sep);
   cursor: zoom-in;
 }
 

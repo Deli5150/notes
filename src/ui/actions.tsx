@@ -4,6 +4,7 @@ import { openImageWand } from './ImageWand'
 import { openCanvas } from '../canvas/state'
 import { Copy, CornerDownRight, FileDown, FileText, FolderInput, FolderPlus, Lock, LockOpen, Pin, PinOff, Plus, Printer, Trash2 } from 'lucide-react'
 import { insertAttachments, insertFiles, insertLinkPreview } from '../editor/setup'
+import { canPreview } from '../lib/linkPreview'
 import { captureCamera, recordAudio } from '../editor/Capture'
 import { startHtml, useEditorRef } from '../editor/Editor'
 import { newSketch } from '../editor/Sketch'
@@ -353,7 +354,7 @@ export async function addLink(): Promise<void> {
   }
   const href = /^[a-z]+:/i.test(url.trim()) ? url.trim() : `https://${url.trim()}`
   if (editor.state.selection.empty && !current) {
-    if (desktop) await insertLinkPreview(editor, href)
+    if (canPreview()) await insertLinkPreview(editor, href)
     else editor.chain().focus().insertContent({ type: 'text', text: href, marks: [{ type: 'link', attrs: { href } }] }).run()
   } else editor.chain().focus().extendMarkRange('link').setLink({ href }).run()
 }

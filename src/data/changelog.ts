@@ -1,6 +1,17 @@
 /** What's New, newest first (also in CHANGELOG.md for the GitHub releases). */
 export const CHANGELOG: Array<{ version: string; date: string; items: string[] }> = [
   {
+    version: '1.0.6',
+    date: '2026-11-28',
+    items: [
+      'The Floating Quick Note shortcut now always opens a new Quick Note instead of bringing back the last one. An empty one is reused, and the arrows still go back to older Quick Notes (#4)',
+      'Web addresses you type become links on their own, on Android too: once you type past one, move the cursor away or leave the note (#5)',
+      'Link previews: under each note, a card for every web link in it shows the page’s title, description and picture before you open it. Hide them for a note with the × or ••• → Link Previews (#5)',
+      'Canvas drawings left on the plain white background are saved see-through, with a white outline so dark ink still shows on dark themes. Settings → Canvas background can keep the white background, or drop the outline (#6)',
+      'Android: the Quick Settings tile is now called “Quick Note”'
+    ]
+  },
+  {
     version: '1.0.5',
     date: '2026-11-26',
     items: [

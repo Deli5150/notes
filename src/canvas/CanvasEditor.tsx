@@ -24,6 +24,7 @@ import { useEffect, useRef, useState } from 'react'
 import { isPhone } from '../lib/phone'
 import { menuUnder } from '../ui/overlays'
 import { desktop } from '../lib/storage'
+import { canvasPicture } from './picture'
 import { saveCanvas, useCanvas } from './state'
 
 // The canvas: Excalidraw, with its own tool bar hidden and its tools in the note's toolbar row
@@ -89,8 +90,7 @@ export default function CanvasEditor({ dark }: { dark: boolean }) {
       const appState = a.getAppState()
       const files = a.getFiles()
       const scene = serializeAsJSON(elements, appState, files, 'local')
-      const blob = await exportToBlob({ elements, appState: { ...appState, exportBackground: true, exportWithDarkMode: false, exportScale: 2 }, files, mimeType: 'image/png', exportPadding: 24 })
-      open.done(await saveCanvas(scene, new Uint8Array(await blob.arrayBuffer())))
+      open.done(await saveCanvas(scene, await canvasPicture(exportToBlob, elements, appState, files)))
     } catch (e) {
       console.warn('Notes: could not save the canvas', e)
       open.done(null)

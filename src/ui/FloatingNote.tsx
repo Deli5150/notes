@@ -13,23 +13,10 @@ import { runCommand } from './commands'
 import { OverlayHost, ToastHost } from './overlays'
 
 // The floating Quick Note (desktop/main.cjs createFloat): one Quick Note at a time in a small window
-// above every app, with the arrows going through the others. Esc or the shortcut hides it.
+// above every app, with the arrows going through the others. Esc or the shortcut hides it. Each
+// time it's shown it starts on a new Quick Note (issue #4); the arrows still go back to older ones.
 
-const LAST = 'notes.floating-note'
-const remembered = () => {
-  try {
-    return localStorage.getItem(LAST)
-  } catch {
-    return null
-  }
-}
-const remember = (id: string) => {
-  try {
-    localStorage.setItem(LAST, id)
-  } catch {}
-}
-
-/** The open floating note, or a new one if it's gone. */
+/** The open floating note when it's still empty, else a new one. */
 function newFloatingNote(current?: Note): string {
   if (isBlankNote(current)) return current!.id
   return useStore.getState().createNote(QUICK_NOTES, '').id
@@ -58,16 +45,15 @@ export function FloatingNote() {
   }, [theme])
 
   const note = list.find((n) => n.id === id)
-  // Open the last one used, else the newest, else a new one.
+  // No note open (just started, shown again after an empty one was dropped, or it was deleted
+  // elsewhere): a new one.
   useEffect(() => {
     if (!loaded || note || !shown) return
-    const last = remembered()
-    setId(list.find((n) => n.id === last)?.id ?? list[0]?.id ?? newFloatingNote())
-  }, [loaded, note, list, shown])
+    setId(newFloatingNote())
+  }, [loaded, note, shown])
 
   useEffect(() => {
     if (!id) return
-    remember(id)
     useUi.setState({ noteId: id, selected: [id] })
   }, [id])
 
@@ -106,6 +92,9 @@ export function FloatingNote() {
       }
     })
     const offShown = desktop?.float.onShown(() => {
+      // Brought back after being hidden, over a note with something in it: a new one (an empty one
+      // is kept and reused; one that was only behind another window stays).
+      if (!shown && loaded && note && !isBlankNote(note)) setId(newFloatingNote(note))
       setShown(true)
       const ed = useEditorRef.getState().editor
       if (ed && !ed.isDestroyed && !(document.activeElement instanceof HTMLTextAreaElement)) ed.commands.focus('end')

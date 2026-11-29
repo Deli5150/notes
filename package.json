@@ -1,6 +1,6 @@
 {
   "name": "notes",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "description": "Delta Notes — a notes app for macOS, Windows and Android (installed as “Notes”)",
   "type": "module",
   "private": true,
@@ -51,6 +51,7 @@
     "@tiptap/starter-kit": "^3.35.0",
     "emojibase-data": "^18.0.0",
     "fflate": "^0.8.3",
+    "linkifyjs": "^4.4.0",
     "lucide-react": "^1.77.0",
     "mammoth": "^1.13.0",
     "marked": "^18.2.1",

@@ -6,7 +6,7 @@ import android.os.Build;
 import android.service.quicksettings.Tile;
 import android.service.quicksettings.TileService;
 
-/** "New note" in Android's Quick Settings: opens Notes on a new Quick Note (after unlocking). */
+/** "Quick Note" in Android's Quick Settings: opens Notes on a new Quick Note (after unlocking). */
 public class QuickNoteTileService extends TileService {
 
     @Override

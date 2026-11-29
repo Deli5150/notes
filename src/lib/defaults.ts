@@ -28,6 +28,7 @@ export const DEFAULT_SETTINGS: Settings = {
   foldersCollapsed: false,
   titleEngine: 'auto',
   penCanvas: true,
+  canvasBackground: 'outline',
   imageModel: 'gemini-nano-banana-2.1',
   imageStyle: 'illustration'
 }

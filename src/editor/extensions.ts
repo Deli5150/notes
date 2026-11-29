@@ -1,9 +1,11 @@
-import { Extension, InputRule, mergeAttributes, wrappingInputRule } from '@tiptap/core'
+import { combineTransactionSteps, Extension, getChangedRanges, InputRule, mergeAttributes, wrappingInputRule } from '@tiptap/core'
 import Heading from '@tiptap/extension-heading'
 import { BulletList } from '@tiptap/extension-list'
+import { isHistoryTransaction } from '@tiptap/pm/history'
 import type { Node as PMNode } from '@tiptap/pm/model'
 import { Plugin, PluginKey, TextSelection, type EditorState, type Transaction } from '@tiptap/pm/state'
 import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view'
+import { find as findLinks } from 'linkifyjs'
 import { TAG_RE } from '../lib/content'
 import { solveLines } from '../lib/math'
 import type { MathResults } from '../lib/types'
@@ -570,3 +572,81 @@ export const ChecklistInput = Extension.create({
   }
 })
 
+
+// ── Links typed as plain text (issue #5) ─────────────────────────────────────────────────────
+// TipTap's autolink links a web address when a space follows it, which Android keyboards don't
+// always give it (the word and space come in one go, or the address is the last thing typed). This
+// links any web or mail address in the paragraphs just changed that the cursor isn't in, the one
+// the cursor just left, and the one it's in when the note loses focus.
+
+const LINKABLE = new Set(['url', 'email'])
+
+/** Links the addresses in the text blocks between from and to: all but the one at `skip`, or only the one at `only`. */
+function linkAddresses(state: EditorState, tr: Transaction, from: number, to: number, skip: number | null, only?: number): void {
+  const link = state.schema.marks.link
+  if (!link) return
+  const code = state.schema.marks.code
+  state.doc.nodesBetween(from, to, (node, pos) => {
+    if (!node.isTextblock) return true
+    if (node.type.spec.code) return false
+    // One character per inline leaf (hard breaks, mentions), so offsets line up with positions.
+    const text = node.textBetween(0, node.content.size, undefined, '￼')
+    for (const m of findLinks(text)) {
+      if (!LINKABLE.has(m.type)) continue
+      const start = pos + 1 + m.start
+      const end = pos + 1 + m.end
+      if (skip !== null && skip >= start && skip <= end) continue
+      if (only !== undefined && (only < start || only > end)) continue
+      if (state.doc.rangeHasMark(start, end, link) || (code && state.doc.rangeHasMark(start, end, code))) continue
+      tr.addMark(start, end, link.create({ href: m.href }))
+    }
+    return false
+  })
+}
+
+export const LinkAddresses = Extension.create({
+  name: 'linkAddresses',
+  addProseMirrorPlugins() {
+    return [
+      new Plugin({
+        key: new PluginKey('linkAddresses'),
+        appendTransaction(trs, oldState, state) {
+          const changed = trs.some((t) => t.docChanged)
+          const moved = !oldState.selection.eq(state.selection)
+          if ((!changed && !moved) || trs.some((t) => t.getMeta('preventAutolink') || t.getMeta('linkAddresses'))) return null
+          // Undoing a link shouldn't put it straight back; content set from elsewhere (Sync, the
+          // other window) is left as it came.
+          if (trs.some((t) => isHistoryTransaction(t) || t.getMeta('preventUpdate'))) return null
+          if (state.doc.content.size > 200_000) return null
+          const tr = state.tr
+          const size = state.doc.content.size
+          const head = state.selection.empty ? state.selection.head : null
+          const steps = combineTransactionSteps(oldState.doc, [...trs])
+          if (changed) {
+            for (const { newRange } of getChangedRanges(steps)) linkAddresses(state, tr, Math.max(0, newRange.from - 1), Math.min(size, newRange.to + 1), head)
+          }
+          // The cursor left an address it was in (or at the end of).
+          if (moved && oldState.selection.empty) {
+            const was = steps.mapping.map(oldState.selection.head)
+            if (was >= 0 && was <= size) linkAddresses(state, tr, was, was, head, was)
+          }
+          return tr.steps.length ? tr.setMeta('linkAddresses', true) : null
+        },
+        props: {
+          handleDOMEvents: {
+            blur(view) {
+              const { state } = view
+              if (!view.editable) return false
+              const $head = state.selection.$head
+              if (!$head.parent.isTextblock) return false
+              const tr = state.tr
+              linkAddresses(state, tr, $head.pos, $head.pos, null, $head.pos)
+              if (tr.steps.length) view.dispatch(tr.setMeta('linkAddresses', true))
+              return false
+            }
+          }
+        }
+      })
+    ]
+  }
+})

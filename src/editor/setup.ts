@@ -10,10 +10,11 @@ import Typography from '@tiptap/extension-typography'
 import { Placeholder } from '@tiptap/extensions'
 import StarterKit from '@tiptap/starter-kit'
 import { kindOf, putBlob, shrinkImage } from '../lib/attachments'
+import { linkPreview } from '../lib/linkPreview'
 import { desktop } from '../lib/storage'
 import { useStore } from '../lib/store'
 import { Attachment, type AttachmentAttrs } from './attachment'
-import { Checklist, ChecklistInput, DashedList, Find, Indent, MathNotes, NoteBulletList, NoteHeading, Tags } from './extensions'
+import { Checklist, ChecklistInput, DashedList, Find, Indent, LinkAddresses, MathNotes, NoteBulletList, NoteHeading, Tags } from './extensions'
 
 // The editor's extensions, configured like Apple Notes.
 
@@ -80,6 +81,7 @@ export function noteExtensions(): Extensions {
     Tags.configure({ enabled: () => settings().tags }),
     MathNotes.configure({ mode: () => settings().mathResults }),
     Find,
+    LinkAddresses,
     ...(desktop ? [MENU_KEYS] : []),
     Attachment
   ]
@@ -113,7 +115,7 @@ export function insertAttachments(editor: Editor, attrs: Array<Partial<Attachmen
 
 /** A link preview card for a web address (falls back to a plain link offline). */
 export async function insertLinkPreview(editor: Editor, url: string): Promise<void> {
-  const preview = await desktop?.linkPreview(url).catch(() => null)
+  const preview = await linkPreview(url)
   if (!preview?.title) {
     editor.chain().focus().insertContent({ type: 'text', text: url, marks: [{ type: 'link', attrs: { href: url } }] }).run()
     return

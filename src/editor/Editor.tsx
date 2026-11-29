@@ -16,6 +16,8 @@ import { useUi } from '../lib/ui'
 import { DEFAULT_FOLDER, type Note } from '../lib/types'
 import { findKey, findStep, mathKey, tagKey, replaceAll, replaceCurrent, setFind } from './extensions'
 import { fontCss, insertFiles, insertLinkPreview, noteExtensions } from './setup'
+import { canPreview } from '../lib/linkPreview'
+import { LinkPreviews } from './LinkPreviews'
 
 /** Opens the link at `target` (a link to another note, or a web, mail or phone link). False if there's none. */
 function followLink(target: EventTarget | null): boolean {
@@ -350,7 +352,7 @@ function NoteEditor({ note, html, readOnly }: { note: Note; html: string; readOn
           const text = event.clipboardData?.getData('text/plain')?.trim() ?? ''
           const html = event.clipboardData?.getData('text/html') ?? ''
           // A lone web address on an empty line becomes a link preview.
-          if (/^https?:\/\/\S+$/.test(text) && !html.includes('<img') && view.state.selection.empty && view.state.selection.$from.parent.textContent === '' && desktop) {
+          if (/^https?:\/\/\S+$/.test(text) && !html.includes('<img') && view.state.selection.empty && view.state.selection.$from.parent.textContent === '' && canPreview()) {
             event.preventDefault()
             void insertLinkPreview(editorRef.current!, text)
             return true
@@ -477,6 +479,7 @@ function NoteEditor({ note, html, readOnly }: { note: Note; html: string; readOn
         {note.external && <ExternalBar note={note} />}
         <TitleField note={note} editor={editor} readOnly={readOnly} />
         <EditorContent editor={editor} />
+        {editor && !note.locked && note.linkPreviews !== false && <LinkPreviews editor={editor} note={note} />}
       </div>
       {picker && editor && <NoteLinkPicker editor={editor} query={picker.query} at={picker.at} onClose={() => setPicker(null)} />}
     </div>

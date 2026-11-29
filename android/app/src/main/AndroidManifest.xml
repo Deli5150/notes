@@ -26,7 +26,7 @@
 
         </activity>
 
-        <!-- "New note" in Quick Settings (swipe down, edit the tiles to add it). -->
+        <!-- "Quick Note" in Quick Settings (swipe down, edit the tiles to add it). -->
         <service
             android:name=".QuickNoteTileService"
             android:exported="true"

@@ -26,6 +26,8 @@ export interface Note {
   thumb?: string
   hasChecklist: boolean
   paper?: Paper
+  /** False: the link previews under the note are hidden for this note (src/editor/LinkPreviews.tsx). */
+  linkPreviews?: boolean
   /** Set when the note is locked: its content, encrypted with the notes password. */
   locked?: LockedContent
   /** Moved to Recently Deleted at this time (deleted for good 30 days later). */
@@ -177,6 +179,9 @@ export interface Settings {
   titleEngine: TitleEngine
   /** Android: taking out the S Pen opens the canvas in the open note. */
   penCanvas: boolean
+  /** A canvas left on its white background is saved see-through with a white outline (outline),
+   *  see-through (clear), or on white (white). src/canvas/picture.ts */
+  canvasBackground: CanvasBackground
   /** Image Wand: the Gemini image model, and the style last used. */
   imageModel: string
   imageStyle: 'animation' | 'illustration' | 'sketch' | 'photo'
@@ -191,5 +196,7 @@ export interface AppData {
 
 export const QUICK_NOTES = 'quick'
 export const DEFAULT_FOLDER = 'notes'
+
+export type CanvasBackground = 'outline' | 'clear' | 'white'
 
 export type TitleEngine = 'auto' | 'apple' | 'claude' | 'basic'

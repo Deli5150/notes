@@ -55,7 +55,7 @@ features and build commands.
   (Nothing, Pixel) also sets `<html data-style>`, and app.css's "Theme looks" section changes its
   fonts and shapes (Doto + Space Mono, Google Sans Flex; all bundled from @fontsource).
 - Floating Quick Note: main.cjs `createFloat` opens the page with #float (src/ui/FloatingNote.tsx).
-  Each window keeps its own store and sends the other its changes (src/lib/windows.ts, relayed by
+  It starts on a new Quick Note each time it's shown (issue #4). Each window keeps its own store and sends the other its changes (src/lib/windows.ts, relayed by
   main); only the main window saves, and the float starts from its snapshot. Menu keys pressed in
   the float go to it only for FLOAT_COMMANDS. Test hook: steps "float!<js>", "focus:main|float",
   and shot names starting "float" capture that window.
@@ -116,7 +116,13 @@ features and build commands.
   Its tool bar is hidden by CSS and its tools are in our toolbar row. Fonts are copied into
   public/excalidraw by vite.config.ts (not Xiaolai). On desktop, main.cjs forwards ⌘ shortcuts to an
   open canvas (`canvas:key`, except copy/paste/cut/quit/hide/close/settings). `window.__canvas`
-  for tests. Excalidraw import: src/canvas/import.ts.
+  for tests. Excalidraw import: src/canvas/import.ts. Its picture (src/canvas/picture.ts): a canvas
+  left on plain white is saved see-through with a white outline by default (`settings.canvasBackground`
+  outline/clear/white, issue #6).
+- Links (issue #5): `LinkAddresses` (extensions.ts) links typed addresses TipTap's autolink misses
+  (Android keyboards). Under each note, src/editor/LinkPreviews.tsx shows a card per web link
+  (src/lib/linkPreview.ts: desktop main or Android CapacitorHttp, cached in localStorage); hidden
+  per note with `note.linkPreviews` false (••• → Link Previews).
 - Image Wand (src/lib/imagegen.ts, src/ui/ImageWand.tsx): Gemini Interactions API
   (`/v1beta/interactions`, Api-Revision 2026-05-20), the user's key in `secrets` (`gemini-key`),
   `findImage` reads the picture wherever the reply puts it. Apple's ImageCreator answers

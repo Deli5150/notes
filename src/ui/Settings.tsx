@@ -22,7 +22,7 @@ import { THEMES } from '../lib/themes'
 import { useUi, type SettingsPage } from '../lib/ui'
 import { assignable, formatKeys, useKeys, useShortcuts } from '../lib/shortcuts'
 import { checkForUpdates, downloadUpdate, installUpdate, useUpdate } from '../lib/updater'
-import type { AppData, FeedSource, ServiceId, MathResults, Paper, Settings as SettingsT, SortBy, StartWith, TitleEngine } from '../lib/types'
+import type { AppData, CanvasBackground, FeedSource, ServiceId, MathResults, Paper, Settings as SettingsT, SortBy, StartWith, TitleEngine } from '../lib/types'
 import { VERSION } from '../version'
 import { applyImport, importAppleNotes, importFiles } from '../import'
 import { ALT, MOD, PAPERS, setupPassword, SHIFT } from './actions'
@@ -154,6 +154,17 @@ function General() {
             <Toggle on={s.penCanvas !== false} onChange={(v) => set({ penCanvas: v })} />
           </Row>
         )}
+        <Row label="Canvas background" sub="How a drawing left on the canvas’s white background looks in the note.">
+          <Select<CanvasBackground>
+            value={s.canvasBackground ?? 'outline'}
+            options={[
+              ['outline', 'See-through, with a white outline'],
+              ['clear', 'See-through'],
+              ['white', 'White']
+            ]}
+            onChange={(v) => set({ canvasBackground: v })}
+          />
+        </Row>
         <Row label="Check spelling while typing">
           <Toggle
             on={s.spellcheck}
