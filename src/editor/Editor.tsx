@@ -315,7 +315,10 @@ function NoteEditor({ note, html, readOnly }: { note: Note; html: string; readOn
     timer.current = null
     if (editor.isDestroyed) return
     const out = editor.getHTML()
-    if (out === saved.current) return
+    // The empty paragraph the editor adds after a closing list or picture isn't an edit (opening
+    // an imported note shouldn't change its date).
+    const bare = (h: string) => h.replace(/(<p><\/p>)+$/, '')
+    if (out === saved.current || bare(out) === bare(saved.current)) return
     saved.current = out
     if (note.locked) void saveLocked(note.id, out)
     else useStore.getState().setContent(note.id, out)

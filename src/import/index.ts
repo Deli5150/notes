@@ -8,6 +8,7 @@ import { attachmentStore } from '../lib/storage'
 import type { AppData, Folder } from '../lib/types'
 import { cleanName, emptyImport, makeFolder, makeNote, markdownToHtml, toNoteHtml, withTitle, type Imported, type Resolver } from './common'
 import { md5 } from './md5'
+import { parseNoteNote, sdocxToHtml } from './sdocx'
 
 // Importing from other notes apps. Each one's own export format:
 //   Apple Notes      read straight from the Notes app on a Mac (with permission)
@@ -263,34 +264,58 @@ async function fileNote(path: string, data: Uint8Array, folderId: string, resolv
   return makeNote({ html, folderId, created: opts.created ?? modified, updated: modified, pinned: opts.pinned, tags })
 }
 
-/** Samsung Notes' .sdocx: a zip whose note text is UTF-16 inside a binary file, with pictures in media/. */
-async function importSdocx(files: Files, name: string): Promise<{ html: string; created?: number }> {
-  const strings: string[] = []
-  for (const [k, v] of Object.entries(files)) {
-    if (!/\.note$|note\.note|\/text|pageInfo/i.test(k) && !k.endsWith('.note')) continue
-    let run = ''
-    for (let i = 0; i + 1 < v.length; i += 2) {
-      const c = v[i] | (v[i + 1] << 8)
-      if ((c >= 32 && c < 0xd800) || c === 10 || c === 13 || c === 9) run += String.fromCharCode(c)
-      else {
-        if (run.trim().length >= 2) strings.push(run)
-        run = ''
-      }
+/**
+ * Samsung Notes' .sdocx: a zip with note.note (title and rich-text body: checklists, lists, bold…,
+ * read by ./sdocx.ts) and pictures in media/. Files it can't read fall back to the text in them.
+ */
+async function importSdocx(files: Files, name: string): Promise<{ html: string; created?: number; updated?: number }> {
+  const fallbackTitle = cleanName(name.split('/').pop()!.replace(/\.sdocx$/i, ''))
+  let html: string | null = null
+  let created: number | undefined
+  let updated: number | undefined
+  const note = files['note.note']
+  if (note) {
+    try {
+      const parsed = parseNoteNote(note)
+      const { title, html: body } = sdocxToHtml(parsed)
+      html = title ? withTitle(body, title, true) : withTitle(body || textToHtml(fallbackTitle), fallbackTitle)
+      created = parsed.created
+      updated = parsed.modified
+    } catch (e) {
+      console.warn('Samsung Notes: reading note.note failed, using its plain text', e)
     }
-    if (run.trim().length >= 2) strings.push(run)
   }
-  const text = strings
-    // Binary bytes next to the text can read as stray symbols (IPA letters, combining marks).
-    .map((s) => s.replace(/\r/g, '\n').replace(/^[\u0080-\u009f\u0250-\u036f]+|[\u0080-\u009f\u0250-\u036f]+$/g, ''))
-    .filter((s) => /[\p{L}\p{N}]/u.test(s) && !/^[A-Za-z0-9+/=_.-]{16,}$/.test(s.trim()))
-    .join('\n')
-  let html = textToHtml(text.trim() || cleanName(name.replace(/\.sdocx$/i, '')))
+  html ??= sdocxText(files) || textToHtml(fallbackTitle)
   for (const [k, v] of Object.entries(files)) {
     if (!/^media\//i.test(k) || !/\.(png|jpe?g|gif|webp)$/i.test(k)) continue
     const id = await putAttachment(v)
     html += `<figure data-attachment data-att="${id}" data-kind="image" data-mime="${mimeOf(k)}"></figure>`
   }
-  return { html }
+  return { html, created, updated }
+}
+
+/** The readable text in an .sdocx's files, for ones note.note can't be read from. */
+function sdocxText(files: Files): string {
+  const strings: string[] = []
+  for (const [k, v] of Object.entries(files)) {
+    if (!/\.note$|\.page$/i.test(k)) continue
+    let run = ''
+    for (let i = 0; i + 1 < v.length; i += 2) {
+      const c = v[i] | (v[i + 1] << 8)
+      if ((c >= 32 && c < 0x3000) || c === 10 || c === 13 || c === 9) run += String.fromCharCode(c)
+      else {
+        if (run.trim().length >= 3) strings.push(run)
+        run = ''
+      }
+    }
+    if (run.trim().length >= 3) strings.push(run)
+  }
+  const text = strings
+    .map((s) => s.replace(/\r/g, '\n').replace(/^[\u0080-\u009f\u0250-\u036f]+|[\u0080-\u009f\u0250-\u036f]+$/g, ''))
+    .filter((s) => /[A-Za-z0-9]{2}/.test(s) && !/^[A-Za-z0-9+/=_.-]{16,}$/.test(s.trim()))
+    .join('\n')
+    .trim()
+  return text ? textToHtml(text) : ''
 }
 
 /** Zips inside the zip opened too: Notion's exports put the pages in "…-Part-1.zip" files. */
@@ -352,8 +377,8 @@ async function importZip(files0: Files, zipName: string, progress: Progress): Pr
     const folder = makeFolder('Samsung Notes')
     out.folders.push(folder)
     for (const n of sdocx) {
-      const { html } = await importSdocx(unzipSync(files[n]), n)
-      out.notes.push(makeNote({ html: await toNoteHtml(html), folderId: folder.id }))
+      const { html, created, updated } = await importSdocx(unzipSync(files[n]), n)
+      out.notes.push(makeNote({ html: await toNoteHtml(html), folderId: folder.id, created, updated }))
     }
     return out
   }
@@ -476,8 +501,8 @@ export async function importFiles(files: File[], progress: Progress): Promise<Im
         if ('settings' in r) return r
         add(r)
       } else if (e === 'sdocx') {
-        const { html } = await importSdocx(unzipSync(bytes), file.name)
-        out.notes.push(makeNote({ html: await toNoteHtml(html), folderId: loose.id, updated: file.lastModified }))
+        const { html, created, updated } = await importSdocx(unzipSync(bytes), file.name)
+        out.notes.push(makeNote({ html: await toNoteHtml(html), folderId: loose.id, created, updated: updated ?? file.lastModified }))
       } else if (e === 'docx') {
         const mammoth = await import('mammoth')
         const { value } = await mammoth.convertToHtml({ arrayBuffer: bytes.buffer as ArrayBuffer })

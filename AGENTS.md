@@ -131,6 +131,10 @@ features and build commands.
   plain browser App.tsx maps shortcuts to the same names.
 - Importers (`src/import/`): each app's export format → HTML run through the editor's schema
   (`toNoteHtml`), pictures saved as attachments. Apple Notes is read with JXA via `osascript`.
+  Samsung Notes .sdocx: `src/import/sdocx.ts` reads note.note's rich text (checklists, lists,
+  indent, headings, bold/links; layout learned from github.com/twangodev/sdocx, which is GPL, so
+  read, never copied); the old UTF-16 text scrape is only a fallback. Lines starting ☐/☑/[ ]/[x]
+  in any import become checklists (common.ts `symbolChecklists`).
 
 ## Before finishing a change
 

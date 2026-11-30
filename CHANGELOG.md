@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.0.7] - 2026-11-29
+
+- Samsung Notes imports keep their formatting: checklists come in as checklists (ticked items stay ticked), along with bulleted and numbered lists, indents, headings, bold, italic, underline, strikethrough, highlights and links, plus each note’s original dates. Before, a .sdocx file could come in as a jumble of stray characters above plain lines
+- Checkboxes written as characters (☐ ☑ ✓ [ ] [x]) at the start of a line become checklist items when you import from any app, including Samsung Notes’ Word, PDF and text exports
+- Opening an imported note no longer changes its edited date
+
 ## [1.0.6] - 2026-11-28
 
 - The Floating Quick Note shortcut now always opens a new Quick Note instead of bringing back the last one. An empty one is reused, and the arrows still go back to older Quick Notes (#4)

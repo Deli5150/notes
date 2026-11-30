@@ -1,6 +1,15 @@
 /** What's New, newest first (also in CHANGELOG.md for the GitHub releases). */
 export const CHANGELOG: Array<{ version: string; date: string; items: string[] }> = [
   {
+    version: '1.0.7',
+    date: '2026-11-29',
+    items: [
+      'Samsung Notes imports keep their formatting: checklists come in as checklists (ticked items stay ticked), along with bulleted and numbered lists, indents, headings, bold, italic, underline, strikethrough, highlights and links, plus each note’s original dates. Before, a .sdocx file could come in as a jumble of stray characters above plain lines',
+      'Checkboxes written as characters (☐ ☑ ✓ [ ] [x]) at the start of a line become checklist items when you import from any app, including Samsung Notes’ Word, PDF and text exports',
+      'Opening an imported note no longer changes its edited date'
+    ]
+  },
+  {
     version: '1.0.6',
     date: '2026-11-28',
     items: [

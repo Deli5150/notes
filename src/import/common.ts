@@ -44,6 +44,84 @@ function checklists(doc: Document): void {
       }
     })
   })
+  symbolChecklists(doc)
+}
+
+// Checkboxes exported as characters (Samsung Notes' Word/PDF/text exports, Google Docs, plain text):
+// "☐ milk", "☑ eggs", "[x] bread" at the start of a line or list item.
+const BOX = /^\s*(?:([☐□▢◻⬜❏❑])|([☑☒✓✔✅▣])|\[( |x|X)\])\s*/u
+
+function boxState(el: Element): boolean | null {
+  const m = BOX.exec(el.textContent ?? '')
+  if (!m) return null
+  return m[1] ? false : m[2] ? true : m[3] !== ' '
+}
+
+/** Drops the box (and the space after it) from the start of the element's text. */
+function stripBox(el: Element): void {
+  const walker = el.ownerDocument.createTreeWalker(el, 4 /* text */)
+  let left = (BOX.exec(el.textContent ?? '')?.[0] ?? '').length
+  for (let t = walker.nextNode() as Text | null; t && left > 0; t = walker.nextNode() as Text | null) {
+    const cut = Math.min(left, t.data.length)
+    t.data = t.data.slice(cut)
+    left -= cut
+  }
+}
+
+function symbolChecklists(doc: Document): void {
+  // List items whose every item starts with a box.
+  doc.querySelectorAll('ul, ol').forEach((list) => {
+    if (list.getAttribute('data-type') === 'taskList') return
+    const items = [...list.children].filter((c) => c.tagName === 'LI')
+    if (!items.length || items.some((li) => boxState(li) === null)) return
+    const ul = doc.createElement('ul')
+    ul.setAttribute('data-type', 'taskList')
+    for (const li of items) {
+      li.setAttribute('data-type', 'taskItem')
+      li.setAttribute('data-checked', String(boxState(li)))
+      stripBox(li)
+      if (!li.querySelector(':scope > p')) {
+        const p = doc.createElement('p')
+        while (li.firstChild && !(li.firstChild.nodeType === 1 && ['UL', 'OL'].includes((li.firstChild as Element).tagName))) p.appendChild(li.firstChild)
+        li.prepend(p)
+      }
+      ul.appendChild(li)
+    }
+    list.replaceWith(ul)
+  })
+  // Runs of paragraphs (or <br>-separated lines in one) that start with a box.
+  for (const p of [...doc.querySelectorAll('p, div')]) {
+    if (!p.isConnected || p.querySelector('p, div, ul, ol, table') || p.closest('li, td, th')) continue
+    // A paragraph holding several lines: split it at its <br>s first.
+    if (p.querySelector('br') && boxState(p) !== null) {
+      const lines: Node[][] = [[]]
+      for (const n of [...p.childNodes]) n.nodeName === 'BR' ? lines.push([]) : lines[lines.length - 1].push(n)
+      const ps = lines.map((nodes) => { const q = doc.createElement('p'); q.append(...nodes); return q })
+      p.replaceWith(...ps)
+    }
+  }
+  for (const p of [...doc.querySelectorAll('p, div')]) {
+    if (!p.isConnected || p.closest('li, td, th') || p.querySelector('p, div, ul, ol, table') || boxState(p) === null) continue
+    const prev = p.previousElementSibling
+    let ul: Element
+    if (prev?.getAttribute('data-type') === 'taskList' && prev.hasAttribute('data-from-boxes')) ul = prev
+    else {
+      ul = doc.createElement('ul')
+      ul.setAttribute('data-type', 'taskList')
+      ul.setAttribute('data-from-boxes', '')
+      p.before(ul)
+    }
+    const li = doc.createElement('li')
+    li.setAttribute('data-type', 'taskItem')
+    li.setAttribute('data-checked', String(boxState(p)))
+    stripBox(p)
+    const q = doc.createElement('p')
+    q.append(...p.childNodes)
+    li.append(q)
+    ul.append(li)
+    p.remove()
+  }
+  doc.querySelectorAll('[data-from-boxes]').forEach((ul) => ul.removeAttribute('data-from-boxes'))
 }
 
 /**
