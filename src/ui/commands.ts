@@ -19,6 +19,7 @@ import {
   newFolder,
   newNote,
   newQuickNote,
+  newRecording,
   newSmartFolder,
   print,
   searchNotes,
@@ -52,6 +53,9 @@ export function runCommand(cmd: string, arg?: string): void {
       break
     case 'new-quick-note':
       newQuickNote()
+      break
+    case 'start-recording':
+      void newRecording()
       break
     case 'new-folder':
       void newFolder()
@@ -131,7 +135,7 @@ export function runCommand(cmd: string, arg?: string): void {
       void addSketch()
       break
     case 'record':
-      void addRecording()
+      addRecording()
       break
     case 'scan':
       void addFromCamera('scan')

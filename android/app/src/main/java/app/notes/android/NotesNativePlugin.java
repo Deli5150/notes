@@ -116,9 +116,16 @@ public class NotesNativePlugin extends Plugin {
     // hears "newNote" (kept until it listens, for when Notes is only just starting).
 
     private void checkNewNote(Intent intent) {
-        if (intent == null || !MainActivity.NEW_NOTE.equals(intent.getAction())) return;
-        intent.setAction(Intent.ACTION_MAIN);
-        notifyListeners("newNote", new JSObject(), true);
+        if (intent == null) return;
+        String action = intent.getAction();
+        if (MainActivity.NEW_NOTE.equals(action)) {
+            intent.setAction(Intent.ACTION_MAIN);
+            notifyListeners("newNote", new JSObject(), true);
+        } else if (MainActivity.START_RECORDING.equals(action)) {
+            // "Start Recording": the page hears "record" and starts a note that's recording.
+            intent.setAction(Intent.ACTION_MAIN);
+            notifyListeners("record", new JSObject(), true);
+        }
     }
 
     @Override

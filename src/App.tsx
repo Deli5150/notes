@@ -10,10 +10,10 @@ import { applyImport, importFiles } from './import'
 import * as exporter from './lib/export'
 import * as lock from './lib/lock'
 import { dropIfBlank, flushSave, useStore } from './lib/store'
-import { onNewNoteRequest, onPen, paintBars, startInsets } from './lib/android'
+import { onNewNoteRequest, onPen, onRecordRequest, paintBars, startInsets } from './lib/android'
 import { backToList, isPhone, usePhone } from './lib/phone'
 import { desktop, isAndroid, isMac } from './lib/storage'
-import { addCanvas, newNote, newQuickNote } from './ui/actions'
+import { addCanvas, newNote, newQuickNote, newRecording } from './ui/actions'
 import { startSync, syncNow } from './lib/syncRunner'
 import { applyTheme } from './lib/themes'
 import { useUi } from './lib/ui'
@@ -155,6 +155,7 @@ export default function App() {
       useUi.setState({ settings: null })
       newQuickNote()
     })
+    onRecordRequest(() => void newRecording())
     // Android's back button (or gesture): close what's on top, then back to the list, then out.
     const back = isAndroid
       ? CapApp.addListener('backButton', () => {

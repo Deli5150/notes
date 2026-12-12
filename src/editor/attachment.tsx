@@ -1,7 +1,7 @@
 import { mergeAttributes, Node } from '@tiptap/core'
 import { NodeViewWrapper, ReactNodeViewRenderer, type ReactNodeViewProps } from '@tiptap/react'
-import { Download, ExternalLink, FileText, Shapes, WandSparkles, Maximize2, Minimize2, Pause, PenLine, Play, Trash2 } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { Download, ExternalLink, FileText, Shapes, WandSparkles, Maximize2, Minimize2, PenLine, Trash2 } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { attachmentBytes, attachmentUrl, formatBytes, type AttachmentKind } from '../lib/attachments'
 import { desktop, openExternal, saveFileAs } from '../lib/storage'
 import { fileIcon } from '../ui/icons'
@@ -9,6 +9,7 @@ import { openSketch, SketchView } from './Sketch'
 import { loadScene, openCanvas } from '../canvas/state'
 import { openImageWand } from '../ui/ImageWand'
 import { insertGenerated } from '../ui/actions'
+import { AudioView } from './AudioView'
 
 // Everything that isn't text in a note is an attachment node: pictures, scans, sketches,
 // recordings, videos, PDFs, other files, and link previews. Its content is a file in the
@@ -31,6 +32,13 @@ export interface AttachmentAttrs {
   /** Link previews: the page's picture (an address). */
   image: string | null
   createdAt: number | null
+  /** Recordings: the recording session while it's still recording (src/editor/recording.ts). */
+  rec: string | null
+  /** Recordings: what was said, and a summary of it (src/lib/transcribe.ts). */
+  transcript: string | null
+  summary: string | null
+  /** Recordings: which of the two is shown. */
+  show: 'transcript' | 'summary'
 }
 
 declare module '@tiptap/core' {
@@ -65,6 +73,10 @@ export const Attachment = Node.create({
       title: str('title'),
       desc: str('desc'),
       image: str('image'),
+      rec: str('rec'),
+      transcript: str('transcript'),
+      summary: str('summary'),
+      show: { default: 'transcript', parseHTML: (el) => (el.getAttribute('data-show') === 'summary' ? 'summary' : 'transcript'), renderHTML: (a) => (a.show === 'summary' ? { 'data-show': 'summary' } : {}) },
       createdAt: { default: null, parseHTML: (el) => Number(el.getAttribute('data-created')) || null, renderHTML: (a) => (a.createdAt ? { 'data-created': String(a.createdAt) } : {}) }
     }
   },
@@ -125,7 +137,7 @@ function useUrl(id: string | null, mime?: string): string {
   return url
 }
 
-async function saveAttachment(a: AttachmentAttrs) {
+export async function saveAttachment(a: AttachmentAttrs) {
   if (!a.att) return
   const bytes = await attachmentBytes(a.att)
   if (bytes) await saveFileAs(a.name || `${a.kind}-${a.att.slice(0, 6)}`, bytes, a.mime)
@@ -206,7 +218,7 @@ function AttachmentView({ node, updateAttributes, deleteNode, selected, editor, 
     )
   }
 
-  if (a.kind === 'audio') return <AudioView a={a} url={url} selected={selected} onDelete={editable ? deleteNode : undefined} />
+  if (a.kind === 'audio') return <AudioView a={a} url={url} selected={selected} editable={editable} update={updateAttributes} onDelete={editable ? deleteNode : undefined} />
 
   if (a.kind === 'video') {
     return (
@@ -292,68 +304,3 @@ function FileView({ a, url, selected, onDelete }: { a: AttachmentAttrs; url: str
   )
 }
 
-const clock = (s: number) => (Number.isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : '0:00')
-
-function AudioView({ a, url, selected, onDelete }: { a: AttachmentAttrs; url: string; selected: boolean; onDelete?: () => void }) {
-  const ref = useRef<HTMLAudioElement>(null)
-  const [playing, setPlaying] = useState(false)
-  const [time, setTime] = useState(0)
-  const [duration, setDuration] = useState(0)
-  return (
-    <NodeViewWrapper className={`att att-audio${selected ? ' is-selected' : ''}`}>
-      <div className="att-audio-card" contentEditable={false}>
-        <button className="att-audio-play" onClick={() => (playing ? ref.current?.pause() : void ref.current?.play())} title={playing ? 'Pause' : 'Play'}>
-          {playing ? <Pause size={16} fill="currentColor" /> : <Play size={16} fill="currentColor" />}
-        </button>
-        <div className="att-audio-body">
-          <div className="att-audio-title">{a.name || 'New Recording'}</div>
-          <input
-            type="range"
-            min={0}
-            max={duration || 1}
-            step={0.01}
-            value={time}
-            onChange={(e) => {
-              if (ref.current) ref.current.currentTime = Number(e.target.value)
-            }}
-          />
-          <div className="att-audio-time">
-            <span>{clock(time)}</span>
-            <span>{clock(duration)}</span>
-          </div>
-        </div>
-        <button title="Save as…" onClick={() => void saveAttachment(a)}>
-          <Download size={15} />
-        </button>
-        {onDelete && (
-          <button title="Delete" onClick={onDelete}>
-            <Trash2 size={15} />
-          </button>
-        )}
-        <audio
-          ref={ref}
-          src={url}
-          preload="metadata"
-          onPlay={() => setPlaying(true)}
-          onPause={() => setPlaying(false)}
-          onEnded={() => setPlaying(false)}
-          onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
-          onLoadedMetadata={(e) => {
-            const d = e.currentTarget.duration
-            // MediaRecorder's WebM files don't say how long they are until read to the end.
-            if (d === Infinity) {
-              const el = e.currentTarget
-              el.currentTime = 1e9
-              const fix = () => {
-                el.removeEventListener('timeupdate', fix)
-                setDuration(el.duration)
-                el.currentTime = 0
-              }
-              el.addEventListener('timeupdate', fix)
-            } else setDuration(d)
-          }}
-        />
-      </div>
-    </NodeViewWrapper>
-  )
-}

@@ -425,6 +425,7 @@ function buildMenu() {
       submenu: [
         cmd('New Note', 'new-note', 'CmdOrCtrl+N'),
         cmd('New Quick Note', 'new-quick-note'),
+        cmd('Start Recording', 'start-recording'),
         item('Floating Quick Note', 'float-note', '', toggleFloat),
         cmd('New Folder', 'new-folder', 'Shift+CmdOrCtrl+N'),
         cmd('New Smart Folder', 'new-smart-folder'),
@@ -906,6 +907,14 @@ app.whenReady().then(() => {
   session.defaultSession.setPermissionRequestHandler((_wc, permission, cb) => cb(['media', 'local-fonts', 'clipboard-read', 'clipboard-sanitized-write'].includes(permission)))
   session.defaultSession.setPermissionCheckHandler((_wc, permission) => ['media', 'local-fonts', 'clipboard-read', 'clipboard-sanitized-write'].includes(permission))
   buildMenu()
+  // Right-click the Dock icon: a new note, or one that starts recording straight away.
+  if (isMac)
+    app.dock?.setMenu(
+      Menu.buildFromTemplate([
+        { label: 'New Note', click: () => send('new-note') },
+        { label: 'Start Recording', click: () => send('start-recording') }
+      ])
+    )
   createWindow()
   updater.startUpdater((status) => win?.webContents.send('update:status', status))
   if (process.env.NOTES_SHOTS) void screenshots(process.env.NOTES_SHOTS)

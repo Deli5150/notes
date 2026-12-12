@@ -64,7 +64,7 @@ export interface ImageRequest {
 /** Makes one picture: PNG/JPEG bytes and their type. */
 export async function generateImage(req: ImageRequest): Promise<{ bytes: Uint8Array; mime: string }> {
   const key = await secrets.get(KEY)
-  if (!key) throw new ServiceError('Add your Gemini API key in Settings → Text → Image Wand first.')
+  if (!key) throw new ServiceError('Add your Gemini API key in Settings → Text → Gemini first.')
   const style = IMAGE_STYLES.find(([s]) => s === req.style)?.[2] ?? ''
   const what = req.prompt.trim()
   const text = req.from
@@ -77,7 +77,7 @@ export async function generateImage(req: ImageRequest): Promise<{ bytes: Uint8Ar
     headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json', 'Api-Revision': '2026-05-20' },
     body: JSON.stringify({ model: req.model, input, response_format: { type: 'image', mime_type: 'image/png', aspect_ratio: '1:1' } })
   })
-  if (res.status === 400 && /api.?key/i.test(res.text)) throw new ServiceError('Google didn’t accept the API key. Check it in Settings → Text → Image Wand.')
+  if (res.status === 400 && /api.?key/i.test(res.text)) throw new ServiceError('Google didn’t accept the API key. Check it in Settings → Text → Gemini.')
   if (res.status === 401 || res.status === 403) throw new ServiceError('Google didn’t accept the API key (or it can’t use this model).')
   if (res.status === 429) throw new ServiceError('Too many pictures right now (or the key’s quota is used up). Try again in a moment.')
   if (!res.ok) {

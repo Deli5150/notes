@@ -146,7 +146,7 @@ export function Toolbar() {
         <button className="tb-btn" title="Attach" disabled={!noteEditable} onClick={(e) => menuUnder(e.currentTarget, attachMenu())}>
           <Paperclip size={16} />
         </button>
-        <button className="tb-btn" title="Record Audio" disabled={!noteEditable} onClick={() => void addRecording()}>
+        <button className="tb-btn" title="Record Audio" disabled={!noteEditable} onClick={() => addRecording()}>
           <AudioLines size={16} />
         </button>
       </div>

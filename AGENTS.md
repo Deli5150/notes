@@ -127,6 +127,15 @@ features and build commands.
   (`/v1beta/interactions`, Api-Revision 2026-05-20), the user's key in `secrets` (`gemini-key`),
   `findImage` reads the picture wherever the reply puts it. Apple's ImageCreator answers
   notSupported here, so no on-device option. Test with `window.__fakeService`.
+- Recordings (2026-12-12): Record Audio puts the recording straight into the note (no dialog):
+  src/editor/recording.ts keeps the microphone (one session at a time, survives switching notes)
+  and the node has `rec` until it's saved; src/editor/AudioView.tsx shows it live (waves, pause,
+  stop, discard), then a player with the file's waveform and a Transcript / Summary toggle
+  (attrs `transcript`, `summary`, `show`; transcripts are in note.text for search). Transcribed by
+  Gemini (src/lib/transcribe.ts, same `gemini-key` as Image Wand, Settings → Text → Gemini) when it
+  stops. "Start Recording" (File menu, Mac Dock menu, Android Quick Settings tile
+  RecordTileService + icon shortcut → START_RECORDING → "record" event) = `newRecording()`. Test
+  with `--use-fake-device-for-media-stream --use-fake-ui-for-media-stream` and `window.__fakeService`.
 - Commands: the native menu (main.cjs `buildMenu`) sends names to `src/ui/commands.ts`; in a
   plain browser App.tsx maps shortcuts to the same names.
 - Importers (`src/import/`): each app's export format → HTML run through the editor's schema

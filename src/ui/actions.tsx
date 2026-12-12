@@ -5,7 +5,8 @@ import { openCanvas } from '../canvas/state'
 import { Copy, CornerDownRight, FileDown, FileText, FolderInput, FolderPlus, Lock, LockOpen, Pin, PinOff, Plus, Printer, Trash2 } from 'lucide-react'
 import { insertAttachments, insertFiles, insertLinkPreview } from '../editor/setup'
 import { canPreview } from '../lib/linkPreview'
-import { captureCamera, recordAudio } from '../editor/Capture'
+import { captureCamera } from '../editor/Capture'
+import { editorFor, startRecording } from '../editor/recording'
 import { startHtml, useEditorRef } from '../editor/Editor'
 import { newSketch } from '../editor/Sketch'
 import { copyNote, exportNote, printNote, type ExportFormat } from '../lib/export'
@@ -328,11 +329,18 @@ export async function addSketch(): Promise<void> {
   if (attrs) insertAttachments(editor, [{ ...attrs, width: 'large' }])
 }
 
-export async function addRecording(): Promise<void> {
+/** Records straight into the note, where the cursor is (src/editor/recording.ts). */
+export function addRecording(): void {
   const editor = ed()
-  if (!editor) return
-  const attrs = await recordAudio()
-  if (attrs) insertAttachments(editor, [attrs])
+  if (editor?.isEditable) startRecording(editor)
+}
+
+/** Start Recording (menu, Android's Quick Settings tile and icon shortcut): a new note, recording. */
+export async function newRecording(): Promise<void> {
+  useUi.setState({ settings: null })
+  const note = newNote()
+  const editor = await editorFor(note.id)
+  if (editor) startRecording(editor)
 }
 
 export async function addFromCamera(mode: 'scan' | 'photo'): Promise<void> {
@@ -367,7 +375,7 @@ export function attachMenu(): MenuItem[] {
     { label: 'Scan Documents', onClick: () => void addFromCamera('scan') },
     { label: 'Take Photo', onClick: () => void addFromCamera('photo') },
     { label: 'Add Sketch', onClick: () => void addSketch() },
-    { label: 'Record Audio', onClick: () => void addRecording() },
+    { label: 'Record Audio', onClick: () => addRecording() },
     { separator: true },
     { label: 'Add Link…', shortcut: keysLabel('link'), onClick: () => void addLink() }
   ]

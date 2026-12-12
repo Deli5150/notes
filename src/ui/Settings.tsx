@@ -339,7 +339,7 @@ function TextPage() {
   )
 }
 
-/** Image Wand's Gemini key and model (src/lib/imagegen.ts). */
+/** The Gemini key (Image Wand, src/lib/imagegen.ts; recordings' transcripts, src/lib/transcribe.ts) and Image Wand's model. */
 function ImageWandGroup() {
   const model = useStore((s) => s.settings.imageModel)
   const [hasKey, setHasKey] = useState<boolean | null>(null)
@@ -349,10 +349,10 @@ function ImageWandGroup() {
   }, [])
   return (
     <Group
-      title="Image Wand"
+      title="Gemini: Image Wand and Recordings"
       footer={
         <>
-          The ✨ wand in the toolbar makes a picture from a description (and the note’s text, if you like), and turns a canvas or sketch into a finished picture. It uses Google’s Gemini image models with your own API key, which stays on this device and is never synced; what you describe (and the drawing) is sent to Google, which charges your key for each picture.{' '}
+          The ✨ wand in the toolbar makes a picture from a description (and the note’s text, if you like), and turns a canvas or sketch into a finished picture. Recordings are transcribed and summarised when they stop. Both use Google’s Gemini models with your own API key, which stays on this device and is never synced; what you describe, the drawing or the recording is sent to Google, which charges your key for each use.{' '}
           <button className="link-btn" onClick={() => openExternal(NEW_KEY_URL)}>
             Get a key at Google AI Studio
           </button>
@@ -372,7 +372,7 @@ function ImageWandGroup() {
           </button>
         </Row>
       ) : (
-        <Row label="Gemini API key" sub="Paste a key to use Image Wand.">
+        <Row label="Gemini API key" sub="Paste a key to use Image Wand and transcribe recordings.">
           <input className="field is-key" type="password" placeholder="AIza…" value={key} onChange={(e) => setKey(e.target.value)} />
           <button
             className="btn btn-primary"
@@ -381,14 +381,14 @@ function ImageWandGroup() {
               await saveImageKey(key)
               setKey('')
               setHasKey(true)
-              toast('Image Wand is ready')
+              toast('Gemini is ready')
             }}
           >
             Save
           </button>
         </Row>
       )}
-      <Row label="Model">
+      <Row label="Image model">
         <Select<string> value={model || IMAGE_MODELS[0][0]} options={IMAGE_MODELS} onChange={(v) => set({ imageModel: v })} />
       </Row>
     </Group>

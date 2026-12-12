@@ -580,8 +580,7 @@
 }
 
 .att-tools button,
-.att-file-actions button,
-.att-audio-card > button:not(.att-audio-play) {
+.att-file-actions button {
   width: 26px;
   height: 26px;
   border-radius: 6px;
@@ -592,8 +591,7 @@
 }
 
 .att-tools button:hover,
-.att-file-actions button:hover,
-.att-audio-card > button:not(.att-audio-play):hover {
+.att-file-actions button:hover {
   background: var(--hover);
   color: var(--text);
 }
@@ -605,7 +603,6 @@
 }
 
 .att-file-card,
-.att-audio-card,
 .att-link a {
   display: flex;
   align-items: center;
@@ -662,9 +659,212 @@
   background: #fff;
 }
 
-.att-audio-play {
-  width: 36px;
-  height: 36px;
+/* Recordings (AudioView.tsx): live while recording, then a player with the transcript / summary. */
+
+.rec-wrap {
+  max-width: 560px;
+  user-select: none;
+  cursor: default;
+}
+
+.rec-box {
+  border-radius: 14px;
+  background: var(--field);
+  border: 1px solid var(--sep);
+  padding: 12px 14px;
+}
+
+.rec-box.is-live {
+  padding: 14px 16px 12px;
+  animation: rec-in 0.32s var(--ease-out);
+}
+
+@keyframes rec-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
+}
+
+.rec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 24px;
+}
+
+.rec-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--dim);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.rec-box.is-ended .rec-label {
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 500;
+  font-size: 13px;
+}
+
+.rec-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ff453a;
+  animation: rec-blink 1.2s ease-in-out infinite;
+}
+
+.is-paused .rec-dot {
+  animation: none;
+  opacity: 0.4;
+}
+
+@keyframes rec-blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+.rec-clock {
+  font-size: 22px;
+  font-weight: 300;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+.rec-wave {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 64px;
+  margin: 10px 0 8px;
+}
+
+.rec-wave span {
+  flex: 1;
+  height: 100%;
+  min-width: 2px;
+  border-radius: 2px;
+  background: var(--dim);
+  opacity: 0.35;
+  transform-origin: center;
+}
+
+.rec-wave.is-live span {
+  background: #ff453a;
+  opacity: 1;
+  transition: transform 0.08s linear;
+}
+
+.is-paused .rec-wave.is-live span {
+  opacity: 0.4;
+}
+
+.rec-wave.is-seek {
+  height: 34px;
+  margin: 6px 0 2px;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.rec-wave.is-seek span.is-played {
+  background: var(--accent);
+  opacity: 1;
+}
+
+.rec-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.rec-box.is-error .rec-actions {
+  justify-content: flex-end;
+  margin-top: 10px;
+}
+
+.rec-message {
+  font-size: 13px;
+  color: var(--dim);
+}
+
+.rec-controls {
+  display: flex;
+  gap: 14px;
+}
+
+.rec-round {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--bg);
+  border: 1px solid var(--sep);
+  color: var(--text);
+  cursor: pointer;
+  transition: transform 0.15s var(--ease-out);
+}
+
+.rec-round:active {
+  transform: scale(0.94);
+}
+
+.rec-round.is-stop {
+  background: #ff453a;
+  border-color: transparent;
+  color: #fff;
+}
+
+.rec-round:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.rec-resume {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #ff453a;
+}
+
+.rec-text-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 70px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--dim);
+  cursor: pointer;
+}
+
+.rec-text-btn:hover:not(:disabled):not(.is-spacer) {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.rec-text-btn.is-spacer {
+  visibility: hidden;
+}
+
+.rec-player {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.rec-play {
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
   background: var(--accent);
   color: var(--on-accent);
@@ -674,12 +874,16 @@
   cursor: pointer;
 }
 
-.att-audio-body {
+.rec-play:disabled {
+  opacity: 0.5;
+}
+
+.rec-body {
   flex: 1;
   min-width: 0;
 }
 
-.att-audio-title {
+.rec-title {
   font-weight: 600;
   font-size: 13px;
   overflow: hidden;
@@ -687,19 +891,163 @@
   white-space: nowrap;
 }
 
-.att-audio-body input[type='range'] {
-  width: 100%;
-  accent-color: var(--accent);
-  margin: 4px 0 0;
-  height: 14px;
+.rec-icons {
+  display: flex;
+  gap: 2px;
+  flex: none;
 }
 
-.att-audio-time {
+.rec-icon {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  color: var(--dim);
+  cursor: pointer;
+}
+
+.rec-icon:hover:not(:disabled) {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.rec-times {
   display: flex;
   justify-content: space-between;
   font-size: 11px;
   color: var(--dim);
   font-variant-numeric: tabular-nums;
+}
+
+.rec-words {
+  margin-top: 8px;
+}
+
+.rec-words.is-working,
+.rec-words.is-error {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--dim);
+  padding: 4px 2px;
+}
+
+.rec-words.is-empty {
+  margin-top: 6px;
+}
+
+.rec-words.is-empty .rec-text-btn {
+  min-width: 0;
+  padding-left: 6px;
+}
+
+.rec-dots {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.rec-dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: rec-dot 1s ease-in-out infinite;
+}
+
+.rec-dots i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.rec-dots i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes rec-dot {
+  0%,
+  80%,
+  100% {
+    opacity: 0.25;
+    transform: translateY(0);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+
+.rec-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.rec-seg {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 9px;
+  background: var(--field);
+  border: 1px solid var(--sep);
+}
+
+.rec-seg button {
+  padding: 4px 12px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--dim);
+  cursor: pointer;
+  transition:
+    background 0.18s var(--ease-out),
+    color 0.18s var(--ease-out);
+}
+
+.rec-seg button.is-on {
+  background: var(--bg);
+  color: var(--text);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
+}
+
+.rec-text {
+  margin-top: 8px;
+  padding: 2px 2px 0;
+  font-size: 0.95em;
+  line-height: 1.55;
+  user-select: text;
+  cursor: text;
+  animation: rec-fade 0.2s var(--ease-out);
+}
+
+.rec-text p,
+.rec-text ul {
+  margin: 0 0 0.6em;
+}
+
+.rec-text ul {
+  padding-left: 1.3em;
+}
+
+.rec-none {
+  color: var(--dim);
+}
+
+@keyframes rec-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rec-box.is-live,
+  .rec-text,
+  .rec-dot,
+  .rec-dots i {
+    animation: none;
+  }
+  .rec-wave.is-live span {
+    transition: none;
+  }
 }
 
 .att-link a {

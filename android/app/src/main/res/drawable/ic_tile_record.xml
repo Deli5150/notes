@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A microphone, for the "Start Recording" Quick Settings tile. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M12,2A3.5,3.5 0 0,1 15.5,5.5V11.5A3.5,3.5 0 0,1 8.5,11.5V5.5A3.5,3.5 0 0,1 12,2Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M5.25,10.5A0.75,0.75 0 0,1 6,11.25V11.5A6,6 0 0,0 18,11.5V11.25A0.75,0.75 0 0,1 19.5,11.25V11.5A7.5,7.5 0 0,1 12.75,18.96V21.25A0.75,0.75 0 0,1 11.25,21.25V18.96A7.5,7.5 0 0,1 4.5,11.5V11.25A0.75,0.75 0 0,1 5.25,10.5Z" />
+</vector>

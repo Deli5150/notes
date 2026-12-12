@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.8] - 2026-12-12
+
+- Recordings happen right in the note: Record Audio shows a recording box with live audio waves, a timer, pause, stop and discard, and it keeps recording if you open another note
+- Recordings are transcribed when you stop, with a summary of the key points. A Transcript / Summary toggle under the recording switches between them, and you can still play the recording, jump around its waveform, copy the text or save the audio. It uses your Gemini key (Settings → Text → Gemini, the same one as Image Wand), and transcripts show up in search
+- Start Recording opens a new note that’s already recording: in the File menu, the Dock icon’s menu on a Mac, and on Android a “Start Recording” Quick Settings tile and long-press shortcut on the app icon
+- Android: recording audio works (Notes now asks for the microphone)
+- A note that starts with a recording no longer shows its name twice in the note list
+
 ## [1.0.7] - 2026-11-29
 
 - Samsung Notes imports keep their formatting: checklists come in as checklists (ticked items stay ticked), along with bulleted and numbered lists, indents, headings, bold, italic, underline, strikethrough, highlights and links, plus each note’s original dates. Before, a .sdocx file could come in as a jumble of stray characters above plain lines

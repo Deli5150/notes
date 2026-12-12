@@ -1,5 +1,5 @@
 // What the app derives from a note's HTML: its title (the first line), plain text for search and
-// previews, #tags, attachments, and whether it has a checklist.
+// previews (with recordings' transcripts), #tags, attachments, and whether it has a checklist.
 
 export const TAG_RE = /(^|[\s(])#([\p{L}\p{N}_][\p{L}\p{N}_\-/]*)/gu
 
@@ -36,8 +36,14 @@ export function textOf(root: Node): string {
     const block = BLOCKS.has(el.tagName)
     if (block && line) flush()
     if (el.tagName === 'FIGURE' || el.hasAttribute('data-attachment')) {
+      // Its name, once (the figure's own text is the same name).
       const name = el.getAttribute('data-name')
-      if (name) line += name
+      if (name) {
+        if (line) flush()
+        line += name
+        flush()
+        return
+      }
     }
     if (el.tagName === 'LI' && el.getAttribute('data-type') === 'taskItem') {
       // Checklist items keep their text only.
@@ -77,7 +83,9 @@ export function derive(html: string): Derived {
     if (id && !attachments.includes(id)) attachments.push(id)
   })
   const hasChecklist = Boolean(doc.body.querySelector('ul[data-type="taskList"]'))
-  return { title, text, tags: tagsOf(text), attachments, thumb, hasChecklist }
+  // Recordings' transcripts are found by search too (but give no title or tags).
+  const spoken = [...doc.body.querySelectorAll('[data-transcript]')].map((el) => el.getAttribute('data-transcript')!.trim()).filter(Boolean)
+  return { title, text: spoken.length ? [text, ...spoken].filter(Boolean).join('\n\n') : text, tags: tagsOf(text), attachments, thumb, hasChecklist }
 }
 
 /** The preview line under a note's title in the list: the text after the title. */

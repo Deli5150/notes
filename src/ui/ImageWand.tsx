@@ -54,7 +54,7 @@ function Wand({ opts, close }: { opts: WandOptions; close: () => void }) {
         <div className="wand-head">
           <WandSparkles size={20} /> Image Wand
         </div>
-        <p className="set-sub">Image Wand makes pictures with Google’s Gemini image models, using your own API key from Google AI Studio. Add it in Settings → Text → Image Wand.</p>
+        <p className="set-sub">Image Wand makes pictures with Google’s Gemini image models, using your own API key from Google AI Studio. Add it in Settings → Text → Gemini.</p>
         <div className="alert-buttons">
           <button className="btn" onClick={close}>
             Cancel
