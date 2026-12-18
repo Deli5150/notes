@@ -5,7 +5,7 @@ import type { Source } from './query'
 
 export type Pane = 'sidebar' | 'list' | 'editor'
 /** 'home' is the phone's list of sections (the desktop shows General instead). */
-export type SettingsPage = 'home' | 'general' | 'appearance' | 'editor' | 'sync' | 'import' | 'export' | 'lock' | 'services' | 'shortcuts' | 'updates' | 'feedback' | 'about'
+export type SettingsPage = 'home' | 'general' | 'appearance' | 'editor' | 'sync' | 'tasks' | 'import' | 'export' | 'lock' | 'services' | 'shortcuts' | 'updates' | 'feedback' | 'about'
 
 interface UiState {
   source: Source
@@ -27,6 +27,11 @@ interface UiState {
   closed: boolean
   /** On a phone: the open note is on screen (else the list). */
   phoneNote: boolean
+  /** Tasks mode: the sidebar lists tasks, the card shows the calendar (on this day) or the Board. */
+  tasks: boolean
+  taskDay: string | null
+  taskMode: 'calendar' | 'board'
+  openTasks(day?: string | null): void
   close(): void
   select(source: Source): void
   open(id: string | null, extend?: 'toggle' | 'range' | null, list?: string[]): void
@@ -46,15 +51,23 @@ export const useUi = create<UiState>((set, get) => ({
   findOpen: false,
   closed: false,
   phoneNote: false,
+  tasks: false,
+  taskDay: null,
+  taskMode: 'calendar',
+  openTasks(day) {
+    // With a day (a reminder): its calendar, on screen on a phone too.
+    set({ tasks: true, attachmentsBrowser: false, galleryOpen: false, ...(day ? { taskDay: day, taskMode: 'calendar', phoneNote: true } : {}) })
+  },
   close() {
     set({ noteId: null, selected: [], galleryOpen: false, findOpen: false, closed: true, phoneNote: false })
   },
   select(source) {
-    set({ source, closed: false, galleryOpen: false, attachmentsBrowser: false, search: '', searching: false })
+    set({ source, closed: false, galleryOpen: false, attachmentsBrowser: false, tasks: false, search: '', searching: false })
   },
   open(id, extend, list = []) {
     if (!id) return set({ noteId: null, selected: [] })
     if (get().closed) set({ closed: false })
+    if (get().tasks) set({ tasks: false })
     const { selected, noteId } = get()
     if (extend === 'toggle') {
       const next = selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id]

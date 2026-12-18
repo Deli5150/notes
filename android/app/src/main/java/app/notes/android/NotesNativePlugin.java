@@ -125,6 +125,10 @@ public class NotesNativePlugin extends Plugin {
             // "Start Recording": the page hears "record" and starts a note that's recording.
             intent.setAction(Intent.ACTION_MAIN);
             notifyListeners("record", new JSObject(), true);
+        } else if (MainActivity.NEW_TASK.equals(action)) {
+            // "Quick Task": the page hears "newTask" and opens the New Task form.
+            intent.setAction(Intent.ACTION_MAIN);
+            notifyListeners("newTask", new JSObject(), true);
         }
     }
 

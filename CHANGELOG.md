@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.0.10-beta.1] - 2026-12-18
+
+- Tasks: a new Notes | Tasks switch at the top of the sidebar. Tasks shows all your tasks in the sidebar and a month calendar with each day's tasks, plus reminders at the time you pick (repeating daily, on weekdays, weekly, monthly or yearly)
+- Board: your tasks as a kanban board with columns you can add, rename, colour, limit, collapse, sort and reorder; drag cards between them, and give cards descriptions, checklists, priorities, labels and due dates. Filter by label or priority, and archive cards you're done with
+- Quick Task from anywhere: ⌃⌘T (Ctrl+Alt+T on Windows) pops up a small Quick Task window over any app. Pick the day from a mini calendar, and add a reminder, repeat, priority, labels and a flag
+- Reminders: a task with a day and a time sends a notification right then, on your computer (with the window closed too, on a Mac) and on Android (even with Notes closed). Settings → Tasks → Send a Test checks they get through
+- Android: a “Quick Task” Quick Settings tile and long-press shortcut on the app icon open the New Task form
+- Google Tasks (Settings → Tasks): keep your tasks in Google Tasks both ways, so they also show up in Google Calendar and the Google Tasks app
+- A big New Note button at the bottom of the sidebar, like on a phone (New Task while you're in Tasks, where ⌘N makes a task too)
+- Board: the scroll wheel moves along the columns when the pointer isn't over one
+- Days, times, statuses and repeats are picked from rounded menus with a round mini calendar, instead of the system's square pickers
+- Pinned folders with more than two subfolders fold them into the one you're in and a stack button that opens them all
+- Android: Settings is at the top left, and Recently Deleted and Feedback sit at the bottom, across from the sync status
+
 ## [1.0.9] - 2026-12-18
 
 - Beta versions: turn them on in Settings → Updates to get new features early, before they’re in a full release. Betas are marked as such in the update sheet and can have rough edges

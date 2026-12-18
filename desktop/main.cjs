@@ -1,4 +1,4 @@
-const { app, BrowserWindow, dialog, globalShortcut, ipcMain, Menu, nativeTheme, net, protocol, safeStorage, session, shell, systemPreferences } = require('electron')
+const { app, BrowserWindow, dialog, globalShortcut, ipcMain, Menu, nativeTheme, net, Notification, powerMonitor, protocol, safeStorage, session, shell, systemPreferences } = require('electron')
 const { execFile } = require('node:child_process')
 const fs = require('node:fs')
 const os = require('node:os')
@@ -244,11 +244,108 @@ ipcMain.on('float:open-in-notes', (_e, id) => {
   send('open-note', id)
 })
 
-// The two windows tell each other what changed.
-ipcMain.on('windows:patch', (e, patch) => {
-  for (const w of [win, floatWin]) if (w && !w.isDestroyed() && w.webContents !== e.sender) w.webContents.send('windows:patch', patch)
+// ── Quick Task ───────────────────────────────────────────────────────────────────────────────
+// A small panel for adding a task from anywhere (global shortcut, ⌃⌘T by default), like Spotlight:
+// it grows to fit an open dropdown (task:resize).
+// the page with #task (src/ui/QuickTask.tsx). It keeps a copy of the data like the floating note
+// (windows.ts) so a task added in it reaches the main window, which saves it. Hides when it loses
+// focus, on Esc and once the task is added.
+
+let taskWin = null
+let taskFromOtherApp = false
+const TASK_W = 480
+const TASK_H = 250
+
+let taskH = TASK_H
+function placeTask() {
+  const { screen } = require('electron')
+  const area = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea
+  taskWin.setBounds({ x: Math.round(area.x + (area.width - TASK_W) / 2), y: Math.round(area.y + area.height * 0.2), width: TASK_W, height: taskH })
+}
+
+function createTaskWin() {
+  taskWin = new BrowserWindow({
+    width: TASK_W,
+    height: TASK_H,
+    title: 'Quick Task',
+    show: false,
+    frame: false,
+    resizable: false,
+    type: isMac ? 'panel' : undefined,
+    alwaysOnTop: true,
+    skipTaskbar: true,
+    fullscreenable: false,
+    minimizable: false,
+    maximizable: false,
+    hasShadow: true,
+    backgroundColor: isMac ? '#00000000' : '#ffffff',
+    vibrancy: isMac ? 'hud' : undefined,
+    visualEffectState: 'active',
+    backgroundMaterial: process.platform === 'win32' && translucency ? 'acrylic' : undefined,
+    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: false, spellcheck: true }
+  })
+  taskWin.setAlwaysOnTop(true, 'floating')
+  taskWin.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })
+  placeTask()
+  taskWin.loadURL(`${DEV_URL || 'app://notes/'}#task`)
+  taskWin.once('ready-to-show', () => showTask())
+  taskWin.webContents.on('context-menu', (_e, params) => contextMenu(params, taskWin))
+  taskWin.webContents.on('will-navigate', (e) => e.preventDefault())
+  taskWin.on('blur', () => {
+    if (!process.env.NOTES_SHOTS) taskWin?.hide()
+  })
+  taskWin.on('close', (e) => {
+    if (app.isQuitting) return
+    e.preventDefault()
+    hideTask()
+  })
+  taskWin.on('closed', () => (taskWin = null))
+}
+
+function showTask() {
+  if (!taskWin || taskWin.isDestroyed()) return createTaskWin()
+  taskFromOtherApp = !BrowserWindow.getFocusedWindow()
+  if (!taskWin.isVisible()) placeTask()
+  taskWin.show()
+  taskWin.focus()
+  taskWin.webContents.send('task:shown')
+}
+
+function hideTask() {
+  if (!taskWin || taskWin.isDestroyed() || !taskWin.isVisible()) return
+  taskWin.hide()
+  if (isMac && taskFromOtherApp) app.hide()
+}
+
+function toggleTask() {
+  if (taskWin && !taskWin.isDestroyed() && taskWin.isVisible() && taskWin.isFocused()) hideTask()
+  else showTask()
+}
+
+ipcMain.on('task:show', () => showTask())
+ipcMain.on('task:hide', () => hideTask())
+ipcMain.on('task:resize', (_e, height) => {
+  if (!taskWin || taskWin.isDestroyed()) return
+  taskH = Math.max(160, Math.min(720, Math.round(Number(height) || TASK_H)))
+  const b = taskWin.getBounds()
+  taskWin.setBounds({ ...b, height: taskH })
 })
-const isFloat = (sender) => floatWin && !floatWin.isDestroyed() && sender === floatWin.webContents
+ipcMain.on('task:open', (_e, day) => {
+  hideTask()
+  taskFromOtherApp = false
+  if (mainAlive()) {
+    if (win.isMinimized()) win.restore()
+    win.show()
+    win.focus()
+  } else createWindow()
+  send('tasks', day)
+})
+
+// The windows tell each other what changed.
+ipcMain.on('windows:patch', (e, patch) => {
+  for (const w of [win, floatWin, taskWin]) if (w && !w.isDestroyed() && w.webContents !== e.sender) w.webContents.send('windows:patch', patch)
+})
+const isFloat = (sender) => (floatWin && !floatWin.isDestroyed() && sender === floatWin.webContents) || (taskWin && !taskWin.isDestroyed() && sender === taskWin.webContents)
 const mainAlive = () => win && !win.isDestroyed()
 
 // ── Menus ────────────────────────────────────────────────────────────────────────────────────
@@ -375,18 +472,23 @@ function onKey(e, input, where) {
 }
 
 let quickNoteOn = false
-let quickNoteKeys = ''
-function applyQuickNote() {
-  const entry = catalog.find((c) => c.id === 'global:float-note')
-  const want = quickNoteOn && !capturing ? (entry?.keys ?? '') : ''
-  if (want === quickNoteKeys) return
-  if (quickNoteKeys) globalShortcut.unregister(quickNoteKeys)
-  quickNoteKeys = ''
+/** Global shortcut id → the keys registered for it. */
+const globalKeys = {}
+function applyGlobal(id, on, run) {
+  const entry = catalog.find((c) => c.id === id)
+  const want = on && !capturing ? (entry?.keys ?? '') : ''
+  if (want === (globalKeys[id] ?? '')) return
+  if (globalKeys[id]) globalShortcut.unregister(globalKeys[id])
+  globalKeys[id] = ''
   if (want) {
     try {
-      if (globalShortcut.register(want, toggleFloat)) quickNoteKeys = want
+      if (globalShortcut.register(want, run)) globalKeys[id] = want
     } catch {}
   }
+}
+function applyQuickNote() {
+  applyGlobal('global:float-note', quickNoteOn, toggleFloat)
+  applyGlobal('global:quick-task', true, toggleTask)
 }
 
 function buildMenu() {
@@ -427,6 +529,7 @@ function buildMenu() {
         cmd('New Quick Note', 'new-quick-note'),
         cmd('Start Recording', 'start-recording'),
         item('Floating Quick Note', 'float-note', '', toggleFloat),
+        item('Quick Task…', 'quick-task', '', showTask),
         cmd('New Folder', 'new-folder', 'Shift+CmdOrCtrl+N'),
         cmd('New Smart Folder', 'new-smart-folder'),
         { type: 'separator' },
@@ -534,6 +637,7 @@ function buildMenu() {
         { type: 'separator' },
         cmd('Toggle Sidebar', 'sidebar', 'CmdOrCtrl+S'),
         cmd('Attachments Browser', 'attachments', 'CmdOrCtrl+3'),
+        cmd('Tasks', 'tasks', 'CmdOrCtrl+4'),
         { type: 'separator' },
         item('Actual Size', 'zoom-reset', 'CmdOrCtrl+0', () => zoom(0)),
         item('Zoom In', 'zoom-in', 'Alt+CmdOrCtrl+=', () => zoom(0.5)),
@@ -552,7 +656,8 @@ function buildMenu() {
   // Shortcuts without a menu item.
   const extra = [
     { id: 'new-note:tab', label: 'New Note (second shortcut)', group: 'File', def: 'CmdOrCtrl+T', run: () => send('new-note') },
-    { id: 'global:float-note', label: 'Floating Quick Note', group: 'Anywhere', def: isMac ? 'Ctrl+CmdOrCtrl+N' : 'Ctrl+Alt+N', global: true }
+    { id: 'global:float-note', label: 'Floating Quick Note', group: 'Anywhere', def: isMac ? 'Ctrl+CmdOrCtrl+N' : 'Ctrl+Alt+N', global: true },
+    { id: 'global:quick-task', label: 'Quick Task', group: 'Anywhere', def: isMac ? 'Ctrl+CmdOrCtrl+T' : 'Ctrl+Alt+T', global: true }
   ]
   catalog = []
   bindings = new Map()
@@ -838,6 +943,10 @@ ipcMain.handle('google:fetch-bytes', (_e, url, init) => google.authFetchBytes(ur
 ipcMain.handle('gtasks:sign-in', () => google.tasks.signIn())
 ipcMain.handle('gtasks:sign-out', () => google.tasks.signOut())
 ipcMain.handle('gtasks:fetch', (_e, url, init) => google.tasks.authFetch(url, init))
+ipcMain.handle('gsync:sign-in', () => google.taskSync.signIn())
+ipcMain.handle('gsync:sign-out', () => google.taskSync.signOut())
+ipcMain.handle('gsync:fetch', (_e, url, init) => google.taskSync.authFetch(url, init))
+ipcMain.on('gsync:signed-in', (e) => (e.returnValue = google.taskSync.signedIn()))
 
 // ── Titles with Claude ───────────────────────────────────────────────────────────────────────
 
@@ -889,6 +998,66 @@ ipcMain.handle('update:install', () => updater.installUpdate())
 ipcMain.on('update:auto', (_e, enabled) => updater.setAuto(enabled))
 ipcMain.on('update:beta', (_e, enabled) => updater.setBeta(enabled))
 
+// ── Reminders ────────────────────────────────────────────────────────────────────────────────
+// Tasks with a day and a time remind you then: the page (src/lib/reminders.ts) sends the coming
+// ones whenever tasks change, and they go off from here on a timer to the minute, so a hidden
+// window (slowed down by Chromium) doesn't make them late. Which went off is kept in
+// reminded.json. A system notification; clicking it opens Tasks on its day.
+
+/** A reminder missed by more than this (the computer was asleep or off) isn't shown late. */
+const REMIND_LATE_MS = 6 * 60 * 60_000
+const REMINDED = () => path.join(app.getPath('userData'), 'reminded.json')
+let reminders = []
+let reminded = null
+let remindTimer = null
+const shown = new Set()
+
+function showReminder({ title, body, day }) {
+  if (process.env.NOTES_SHOTS) console.log(`[reminder] ${title} · ${body}`)
+  if (!Notification.isSupported()) return
+  const n = new Notification({ title: title || 'Reminder', body, silent: false, urgency: 'critical', timeoutType: 'never' })
+  shown.add(n)
+  n.on('click', () => (day ? send('tasks', day) : showWindow()))
+  n.on('close', () => shown.delete(n))
+  n.show()
+}
+
+function checkReminders() {
+  clearTimeout(remindTimer)
+  if (!reminded) {
+    try {
+      reminded = JSON.parse(fs.readFileSync(REMINDED(), 'utf8'))
+    } catch {
+      reminded = {}
+    }
+  }
+  const now = Date.now()
+  let changed = false
+  for (const r of reminders) {
+    if (r.at > now || reminded[r.key]) continue
+    reminded[r.key] = r.at
+    changed = true
+    if (now - r.at <= REMIND_LATE_MS) showReminder(r)
+  }
+  if (changed) {
+    const cutoff = now - 30 * 86_400_000
+    for (const [k, at] of Object.entries(reminded)) if (at < cutoff) delete reminded[k]
+    try {
+      fs.writeFileSync(REMINDED(), JSON.stringify(reminded))
+    } catch {}
+  }
+  const next = Math.min(...reminders.filter((r) => r.at > now && !reminded[r.key]).map((r) => r.at))
+  // At most an hour at a time (the clock may change), and again on waking.
+  if (Number.isFinite(next)) remindTimer = setTimeout(checkReminders, Math.min(next - now + 100, 60 * 60_000))
+}
+
+ipcMain.on('reminders:set', (_e, list) => {
+  reminders = (Array.isArray(list) ? list : []).filter((r) => r && typeof r.key === 'string' && Number.isFinite(r.at))
+  checkReminders()
+})
+// A reminder to try out notifications (Settings → Tasks → Test Reminder).
+ipcMain.on('reminders:test', () => showReminder({ title: 'Reminders are on', body: 'Notes will remind you like this when a task is due.', day: null }))
+
 // ── App ──────────────────────────────────────────────────────────────────────────────────────
 
 app.on('second-instance', showWindow)
@@ -900,12 +1069,14 @@ app.on('window-all-closed', () => {
 })
 
 app.whenReady().then(() => {
+  powerMonitor.on('resume', checkReminders)
+  powerMonitor.on('unlock-screen', checkReminders)
   // While developing, the Dock shows Notes' own icon (a built app has it in its bundle).
   if (isMac && !app.isPackaged) app.dock?.setIcon(path.join(__dirname, 'build', 'icon.png'))
   app.setAppUserModelId('app.notes.desktop')
   serve()
-  // The camera and microphone (scans, recordings) and the fonts on this computer (the Aa panel).
-  session.defaultSession.setPermissionRequestHandler((_wc, permission, cb) => cb(['media', 'local-fonts', 'clipboard-read', 'clipboard-sanitized-write'].includes(permission)))
+  // The camera and microphone (scans, recordings), the fonts on this computer (the Aa panel), notifications.
+  session.defaultSession.setPermissionRequestHandler((_wc, permission, cb) => cb(['media', 'local-fonts', 'clipboard-read', 'clipboard-sanitized-write', 'notifications'].includes(permission)))
   session.defaultSession.setPermissionCheckHandler((_wc, permission) => ['media', 'local-fonts', 'clipboard-read', 'clipboard-sanitized-write'].includes(permission))
   buildMenu()
   // Right-click the Dock icon: a new note, or one that starts recording straight away.
@@ -913,7 +1084,9 @@ app.whenReady().then(() => {
     app.dock?.setMenu(
       Menu.buildFromTemplate([
         { label: 'New Note', click: () => send('new-note') },
-        { label: 'Start Recording', click: () => send('start-recording') }
+        { label: 'Start Recording', click: () => send('start-recording') },
+        { label: 'Quick Task', click: () => showTask() },
+        { label: 'Tasks', click: () => send('tasks') }
       ])
     )
   createWindow()
@@ -943,6 +1116,11 @@ async function screenshots(dir) {
       }
       if (text === 'focus:main' || text === 'focus:float') {
         ;(text === 'focus:main' ? win : floatWin)?.focus()
+      } else if (text === 'task:show') {
+        showTask()
+      } else if (text.startsWith('task!')) {
+        // Script in the Quick Task window.
+        await taskWin?.webContents.executeJavaScript(text.slice(5)).catch((e) => console.log(`[step failed] ${e.message}`))
       } else if (text.startsWith('float!')) {
         // Script in the floating note's window.
         await floatWin?.webContents.executeJavaScript(text.slice(6)).catch((e) => console.log(`[step failed] ${e.message}`))
@@ -971,7 +1149,7 @@ async function screenshots(dir) {
       await new Promise((r) => execFile('/usr/sbin/screencapture', ['-x', '-o', `-R${b.x},${b.y},${b.width},${b.height}`, path.join(dir, `${name}.png`)], () => r()))
     } else {
       // A name starting "float" is a picture of the floating note.
-      const target = name.startsWith('float') && floatWin && !floatWin.isDestroyed() ? floatWin : win
+      const target = name.startsWith('float') && floatWin && !floatWin.isDestroyed() ? floatWin : name.startsWith('task') && taskWin && !taskWin.isDestroyed() ? taskWin : win
       const img = await target.webContents.capturePage()
       fs.writeFileSync(path.join(dir, `${name}.png`), img.toPNG())
     }

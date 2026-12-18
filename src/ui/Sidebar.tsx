@@ -1,6 +1,6 @@
 import { clearCompleted, refreshFeed, useServices } from '../lib/feeds'
 import { serviceById } from '../lib/services'
-import { ArrowUpDown, ChevronDown, CircleCheck, RefreshCw, Cloud, CloudOff, FolderCog, Hash, Layers, MessageSquareText, PanelLeftClose, Plus, Search, Settings, SquarePen, Trash2, X, Zap } from 'lucide-react'
+import { ArrowUpDown, CalendarCheck, ChevronDown, ChevronUp, StickyNote, CircleCheck, RefreshCw, Cloud, CloudOff, FolderCog, Hash, Layers, ListPlus, MessageSquareText, PanelLeftClose, Plus, Search, Settings, SquarePen, Trash2, X, Zap } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { isSystemFolder } from '../lib/defaults'
@@ -10,13 +10,16 @@ import { useSyncState } from '../lib/syncRunner'
 import { sameSource, useUi } from '../lib/ui'
 import { DEFAULT_FOLDER, QUICK_NOTES, type Folder, type SortBy } from '../lib/types'
 import { newFolder, newNote, newSmartFolder } from './actions'
+import { newTask } from './QuickTask'
 import { withKeys } from '../lib/shortcuts'
 import { isAndroid } from '../lib/storage'
 import { usePhone } from '../lib/phone'
-import { editFolderLook, FolderGlyph } from './FolderIcon'
+import { editFolderLook, FOLDER_COLORS, FolderGlyph } from './FolderIcon'
 import { listSortMenu, NoteList, useListSections } from './NoteList'
 import { confirm, menuUnder, showMenu, toast, type MenuItem } from './overlays'
 import { openSmartFolder } from './SmartFolder'
+import { useTaskCount } from './Tasks'
+import { TaskList } from './TaskList'
 
 // The one sidebar: search, folders as pinned tiles (like Arc's pinned tabs), a switcher between
 // All Notes, Quick Notes and the other views, and the notes themselves.
@@ -207,6 +210,8 @@ function SubFolders() {
   const source = useUi((s) => s.source)
   const renaming = useUi((s) => s.renaming)
   const [over, setOver] = useState<string | null>(null)
+  // More than two subfolders fold into the picked one and a stack that opens them all.
+  const [openFor, setOpenFor] = useState<string | null>(null)
   if (source.kind !== 'folder') return null
   const current = folders.find((f) => f.id === source.id)
   if (!current || current.smart || isSystemFolder(current.id)) return null
@@ -241,9 +246,44 @@ function SubFolders() {
     </button>
   )
   if (!rows.length) return <div className="subfolders">{add}</div>
+  const folds = rows.length > 2
+  const expanded = openFor === top.id
+  const setExpanded = (on: boolean) => setOpenFor(on ? top.id : null)
+  const pick = (id: string) => {
+    useUi.getState().select({ kind: 'folder', id })
+    setExpanded(false)
+  }
+  const open = !folds || expanded || rows.some(({ f }) => f.id === renaming)
+  if (!open) {
+    const others = rows.filter(({ f }) => f.id !== current.id).map(({ f }) => f)
+    return (
+      <div className="subfolders is-folded">
+        <button className={`chip is-on${over === current.id ? ' is-drop' : ''}`} onClick={() => setExpanded(true)} title="Show all subfolders" {...dropOn(current)}>
+          {current.id === top.id ? `All of ${top.name}` : current.name}
+        </button>
+        <button
+          className="sub-stack"
+          title={`${rows.length} subfolders`}
+          aria-label={`Show all ${rows.length} subfolders`}
+          onClick={() => setExpanded(true)}
+          // Dragging a note over it opens the row, to drop it on one.
+          onDragEnter={(e) => e.dataTransfer.types.includes(NOTE_DRAG) && setExpanded(true)}
+        >
+          <span className="sub-stack-tiles">
+            {others.slice(0, 3).map((f, i) => (
+              <span key={f.id} className="sub-stack-tile" style={{ background: f.color ?? FOLDER_COLORS[(i + 3) % FOLDER_COLORS.length], zIndex: 3 - i }}>
+                {[...f.name.trim()][0]?.toUpperCase() ?? '•'}
+              </span>
+            ))}
+          </span>
+          <span className="sub-stack-count">{others.length}</span>
+        </button>
+      </div>
+    )
+  }
   return (
-    <div className="subfolders">
-      <button className={`chip${current.id === top.id ? ' is-on' : ''}${over === top.id ? ' is-drop' : ''}`} onClick={() => useUi.getState().select({ kind: 'folder', id: top.id })} {...dropOn(top)}>
+    <div className={`subfolders${folds ? ' is-open' : ''}`}>
+      <button className={`chip${current.id === top.id ? ' is-on' : ''}${over === top.id ? ' is-drop' : ''}`} onClick={() => pick(top.id)} {...dropOn(top)}>
         All of {top.name}
       </button>
       {rows.map(({ f }) =>
@@ -255,7 +295,7 @@ function SubFolders() {
         <button
           key={f.id}
           className={`chip${current.id === f.id ? ' is-on' : ''}${over === f.id ? ' is-drop' : ''}`}
-          onClick={() => useUi.getState().select({ kind: 'folder', id: f.id })}
+          onClick={() => pick(f.id)}
           onDoubleClick={() => useUi.setState({ renaming: f.id })}
           onContextMenu={(e) => {
             e.preventDefault()
@@ -268,6 +308,11 @@ function SubFolders() {
         )
       )}
       {add}
+      {folds && (
+        <button className="chip chip-fold" title="Fold subfolders" aria-label="Fold subfolders" onClick={() => setExpanded(false)}>
+          <ChevronUp size={12} />
+        </button>
+      )}
     </div>
   )
 }
@@ -413,60 +458,98 @@ function SearchField() {
   )
 }
 
+/** Notes | Tasks: the sidebar (and the card) show notes, or tasks (src/ui/Tasks.tsx). */
+function ModeSwitch() {
+  const tasks = useUi((s) => s.tasks)
+  const due = useTaskCount()
+  return (
+    <div className="mode-switch" role="tablist">
+      <button role="tab" aria-selected={!tasks} className={!tasks ? 'is-on' : ''} onClick={() => tasks && useUi.setState({ tasks: false, phoneNote: false })} title="Notes">
+        <StickyNote size={15} /> Notes
+      </button>
+      <button role="tab" aria-selected={tasks} className={tasks ? 'is-on' : ''} onClick={() => !tasks && useUi.getState().openTasks()} title={withKeys('Tasks', 'tasks')}>
+        <CalendarCheck size={15} /> Tasks
+        {due > 0 && <span className="mode-count">{due}</span>}
+      </button>
+    </div>
+  )
+}
+
 export function Sidebar({ width, onSettings, onFeedback }: { width: number; onSettings: () => void; onFeedback: () => void }) {
   const sync = useStore(useShallow((s) => ({ enabled: s.sync.enabled, error: s.sync.error })))
   const busy = useSyncState((s) => s.busy)
   const { trash } = useCounts()
   const trashOn = useUi((s) => s.source.kind === 'trash')
+  const tasksMode = useUi((s) => s.tasks)
 
   const phone = usePhone()
   const icon = phone ? 19 : 15
-  const tools = (
-    <>
-      <button className={`tb-btn${trashOn ? ' is-on' : ''}`} title={trash ? `Recently Deleted (${trash})` : 'Recently Deleted'} onClick={() => useUi.getState().select(trashOn ? { kind: 'all' } : { kind: 'trash' })}>
-        <Trash2 size={icon} />
-      </button>
-      <button className="tb-btn" title="Send Feedback" onClick={onFeedback}>
-        <MessageSquareText size={icon} />
-      </button>
-      <button className="tb-btn" title="Settings" onClick={onSettings}>
-        <Settings size={icon} />
-      </button>
-    </>
+  const trashButton = (
+    <button className={`tb-btn${trashOn ? ' is-on' : ''}`} title={trash ? `Recently Deleted (${trash})` : 'Recently Deleted'} onClick={() => useUi.getState().select(trashOn ? { kind: 'all' } : { kind: 'trash' })}>
+      <Trash2 size={icon} />
+    </button>
+  )
+  const feedbackButton = (
+    <button className="tb-btn" title="Send Feedback" onClick={onFeedback}>
+      <MessageSquareText size={icon} />
+    </button>
+  )
+  const settingsButton = (
+    <button className="tb-btn" title="Settings" onClick={onSettings}>
+      <Settings size={icon} />
+    </button>
   )
 
   return (
     <aside className="sidebar" style={width ? { width } : undefined}>
       <div className="sidebar-top">
-        <span className="tb-flex" />
         {phone ? (
-          // On a phone the big button makes notes; Recently Deleted, Feedback and Settings sit up here.
-          tools
+          // On a phone Settings sits top left; Recently Deleted and Feedback are in the bottom row.
+          settingsButton
         ) : (
           <>
+            <span className="tb-flex" />
             <button className="tb-btn" title={withKeys('Hide Sidebar', 'sidebar')} onClick={() => useStore.getState().setSettings({ sidebarHidden: true })}>
               <PanelLeftClose size={16} />
-            </button>
-            <button className="tb-btn" title={withKeys('New Note', 'new-note:tab')} onClick={() => newNote()}>
-              <SquarePen size={16} />
             </button>
           </>
         )}
       </div>
-      <SearchField />
-      <FolderTiles />
-      <SourceSwitcher />
-      <SubFolders />
-      <NoteList />
+      <ModeSwitch />
+      {tasksMode ? (
+        <TaskList />
+      ) : (
+        <>
+          <SearchField />
+          <FolderTiles />
+          <SourceSwitcher />
+          <SubFolders />
+          <NoteList />
+        </>
+      )}
       <div className="sidebar-bottom">
         <button className={`sync-pill${sync.error ? ' is-error' : ''}`} onClick={() => useUi.setState({ settings: 'sync' })} title={sync.error ?? (sync.enabled ? 'Synced with Google' : 'Sync is off')}>
           {sync.enabled ? <Cloud size={13} /> : <CloudOff size={13} />}
           {sync.error ? 'Sync problem' : sync.enabled ? (busy ? 'Syncing…' : 'Synced') : isAndroid ? 'This phone' : 'This computer'}
         </button>
         <span className="tb-flex" />
-        {!phone && tools}
+        {trashButton}
+        {feedbackButton}
+        {!phone && settingsButton}
       </div>
+      {/* The big button, as on a phone (there it's App.tsx's, over the whole list). */}
+      {!phone && <NewButton />}
     </aside>
   )
 }
 
+/** The big new note / new task button at the bottom of the sidebar (and on a phone). */
+export function NewButton({ className = 'new-fab' }: { className?: string }) {
+  const tasksMode = useUi((s) => s.tasks)
+  const label = tasksMode ? 'New Task' : 'New Note'
+  return (
+    <button className={className} title={tasksMode ? label : withKeys(label, 'new-note')} aria-label={label} onClick={() => (tasksMode ? newTask() : newNote())}>
+      {tasksMode ? <ListPlus size={22} /> : <SquarePen size={22} />}
+    </button>
+  )
+}

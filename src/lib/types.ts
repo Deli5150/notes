@@ -158,8 +158,19 @@ export interface Settings {
   /** Show #tags highlighted and in the sidebar. */
   tags: boolean
   checkUpdates: boolean
+  /** The Board's columns and the labels cards can have (synced). */
+  taskColumns: TaskColumn[]
+  taskLabels: TaskLabel[]
   /** Offer beta versions (GitHub pre-releases) too. Per device. */
   betaUpdates: boolean
+  /** Keep Tasks in Google Tasks, both ways. Per device (each has its own sign-in). */
+  googleTasks: boolean
+  /** The Google account they're signed in with, to show. Per device. */
+  googleTasksAccount?: string
+  /** Notes' "Delta Notes" task list in Google Tasks (synced, so devices share it). */
+  googleTasksList?: string
+  /** Google task ids of tasks deleted here, still to delete in Google Tasks (synced). */
+  googleGone: string[]
   translucent: boolean
   quickNoteShortcut: boolean
   /** Keyboard shortcuts changed in Settings → Shortcuts: { command id: keys }, "" for none. */
@@ -189,10 +200,69 @@ export interface Settings {
   imageStyle: 'animation' | 'illustration' | 'sketch' | 'photo'
 }
 
+export type TaskRepeat = 'daily' | 'weekdays' | 'weekly' | 'monthly' | 'yearly'
+export type TaskPriority = 'low' | 'medium' | 'high' | 'urgent'
+
+/** A column on the Board (settings.taskColumns, synced). */
+export interface TaskColumn {
+  id: string
+  name: string
+  /** A colour name from TASK_COLORS. */
+  color?: string
+  /** Work-in-progress limit: the count shows red past it. */
+  limit?: number
+  /** Cards here are done (ticking a task off moves it here). */
+  done?: boolean
+  collapsed?: boolean
+}
+
+export interface TaskLabel {
+  id: string
+  name: string
+  color: string
+}
+
+export interface ChecklistItem {
+  id: string
+  text: string
+  done: boolean
+}
+
+/** A task / reminder (Tasks, src/ui/Tasks.tsx). Synced like notes. */
+export interface Task {
+  id: string
+  title: string
+  /** More about it. */
+  notes?: string
+  /** The day it's for, YYYY-MM-DD on this device's calendar; none = someday. */
+  date?: string | null
+  /** A reminder at this time (HH:MM) on its day. */
+  time?: string | null
+  repeat?: TaskRepeat | null
+  flagged?: boolean
+  priority?: TaskPriority | null
+  /** Label ids (settings.taskLabels). */
+  labels?: string[]
+  checklist?: ChecklistItem[]
+  /** Its Board column (else the first one, or the Done column when done). */
+  column?: string | null
+  /** Its place in the column (smaller is higher). */
+  order?: number
+  /** Archived: off the Board and lists, kept in Board → Archived. */
+  archived?: boolean
+  /** Its twin in Google Tasks (src/lib/gsync.ts): the Google task's id, and when they last matched. */
+  google?: { id: string; at: number } | null
+  done: boolean
+  doneAt?: number
+  createdAt: number
+  updatedAt: number
+}
+
 export interface AppData {
   version: 1
   folders: Folder[]
   notes: Note[]
+  tasks: Task[]
   settings: Settings
 }
 

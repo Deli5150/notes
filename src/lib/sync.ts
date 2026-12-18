@@ -10,9 +10,9 @@ import type { AppData, Settings } from './types'
 export const SYNC_FILE = 'notes-sync.json'
 
 /** Settings that follow you between devices (the rest, like pane widths, are per device). */
-export const SYNCED_SETTINGS = ['theme', 'appearance', 'sortBy', 'sortDir', 'groupByDate', 'startWith', 'sortChecked', 'paper', 'mathResults', 'fontFamily', 'fontSize', 'lineHeight', 'tags', 'canvasBackground', 'lock', 'lockHistory'] as const satisfies ReadonlyArray<keyof Settings>
+export const SYNCED_SETTINGS = ['theme', 'appearance', 'sortBy', 'sortDir', 'groupByDate', 'startWith', 'sortChecked', 'paper', 'mathResults', 'fontFamily', 'fontSize', 'lineHeight', 'tags', 'canvasBackground', 'lock', 'lockHistory', 'taskColumns', 'taskLabels', 'googleTasksList', 'googleGone'] as const satisfies ReadonlyArray<keyof Settings>
 
-const COLLECTIONS = ['folders', 'notes'] as const
+const COLLECTIONS = ['folders', 'notes', 'tasks'] as const
 type Collection = (typeof COLLECTIONS)[number]
 
 export interface SyncEntry {
@@ -49,7 +49,7 @@ type Synced = Pick<AppData, Collection | 'settings'>
 /** Every entry of this device's data: "folders:<id>", "notes:<id>", "settings:<field>". */
 export function entriesOf(data: Synced): Record<string, unknown> {
   const out: Record<string, unknown> = {}
-  for (const c of COLLECTIONS) for (const item of data[c] as Array<{ id: string }>) out[`${c}:${item.id}`] = item
+  for (const c of COLLECTIONS) for (const item of (data[c] ?? []) as Array<{ id: string }>) out[`${c}:${item.id}`] = item
   for (const k of SYNCED_SETTINGS) if (data.settings[k] !== undefined) out[`settings:${k}`] = data.settings[k]
   return out
 }
@@ -71,7 +71,7 @@ export function rememberUpload(current: SyncMeta, uploaded: SyncMeta): SyncMeta 
  * the next sync knows this device's copy is newer.
  */
 export function stampChanges(prev: Synced, next: Synced, meta: SyncMeta, now = Date.now()): SyncMeta | null {
-  if (prev.folders === next.folders && prev.notes === next.notes && prev.settings === next.settings) return null
+  if (prev.folders === next.folders && prev.notes === next.notes && prev.tasks === next.tasks && prev.settings === next.settings) return null
   const a = entriesOf(prev)
   const b = entriesOf(next)
   let at: Record<string, number> | null = null
@@ -150,7 +150,7 @@ export function merge(
   for (const c of COLLECTIONS) {
     const list: Array<{ id: string }> = []
     const kept = new Set<string>()
-    for (const item of local[c] as Array<{ id: string }>) {
+    for (const item of (local[c] ?? []) as Array<{ id: string }>) {
       const k = `${c}:${item.id}`
       const e = entries[k]
       if (e) {

@@ -20,6 +20,8 @@ contextBridge.exposeInMainWorld('notesApp', {
   appleNotes: () => ipcRenderer.invoke('apple-notes'),
   linkPreview: (url) => ipcRenderer.invoke('link-preview', url),
   closeWindow: () => ipcRenderer.send('close-window'),
+  setReminders: (list) => ipcRenderer.send('reminders:set', list),
+  testReminder: () => ipcRenderer.send('reminders:test'),
   setCanvasOpen: (on) => ipcRenderer.send('canvas:open', on),
   onCanvasKey: (cb) => {
     const listener = (_e, key) => cb(key)
@@ -30,6 +32,17 @@ contextBridge.exposeInMainWorld('notesApp', {
   secrets: {
     get: (name) => ipcRenderer.invoke('secret:get', name),
     set: (name, value) => ipcRenderer.invoke('secret:set', name, value)
+  },
+  quickTask: {
+    show: () => ipcRenderer.send('task:show'),
+    hide: () => ipcRenderer.send('task:hide'),
+    resize: (height) => ipcRenderer.send('task:resize', height),
+    openTasks: (day) => ipcRenderer.send('task:open', day),
+    onShown: (cb) => {
+      const listener = () => cb()
+      ipcRenderer.on('task:shown', listener)
+      return () => ipcRenderer.removeListener('task:shown', listener)
+    }
   },
   float: {
     toggle: () => ipcRenderer.send('float:toggle'),
@@ -96,6 +109,12 @@ contextBridge.exposeInMainWorld('notesApp', {
       signIn: () => ipcRenderer.invoke('gtasks:sign-in'),
       signOut: () => ipcRenderer.invoke('gtasks:sign-out'),
       fetch: (url, init) => ipcRenderer.invoke('gtasks:fetch', url, init)
+    },
+    taskSync: {
+      signIn: () => ipcRenderer.invoke('gsync:sign-in'),
+      signOut: () => ipcRenderer.invoke('gsync:sign-out'),
+      fetch: (url, init) => ipcRenderer.invoke('gsync:fetch', url, init),
+      signedIn: () => ipcRenderer.sendSync('gsync:signed-in')
     }
   },
   updater: {

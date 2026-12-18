@@ -22,7 +22,8 @@ features and build commands.
 - Titles (user's request, 2026-11-21): a separate title field above the body (`note.name`; `note.title` = name or the body's first line). Older notes had their first Title heading lifted into it on load (`withName` in store.ts), imports too (`makeNote`). Generate title: `src/lib/titles.ts` (on-device) or Claude via `desktop/ai.cjs` (user's own key in safeStorage, `claude-opus-5-5`, effort low, `fallbacks: "default"`).
 - Pinned folders vs subfolders (user's terms, 2026-11-23): top-level folders are the pinned tiles; their
   children are subfolders, shown as chips under the switcher ("All of <pinned>" + one chip each + a
-  dashed + chip). Opening a folder shows its whole tree (`notesFor`, query.ts; feed duplicates shown
+  dashed + chip; with more than two subfolders they fold into the picked chip + a stack of
+  rounded letter tiles that opens the row, and picking one folds it again). Opening a folder shows its whole tree (`notesFor`, query.ts; feed duplicates shown
   once). Connected-service folders live under one pinned folder per service with the fixed id
   `svc-<service>` (feeds.ts `ensureServiceFolder`, so devices agree under Sync); `groupFeedFolders`
   moves older top-level ones in at start. Move to (actions.tsx `moveMenu`) has Pinned Folders and
@@ -98,7 +99,8 @@ features and build commands.
   respect prefers-reduced-motion.
 - Android "New note": QuickNoteTileService (Quick Settings tile) and res/xml/shortcuts.xml (icon
   long-press) open MainActivity with NEW_NOTE; NotesNativePlugin sends a retained "newNote" event
-  (works from a cold start), App.tsx runs newQuickNote().
+  (works from a cold start), App.tsx runs newQuickNote(). "Quick Task" the same way:
+  QuickTaskTileService / quick_task shortcut → NEW_TASK → "newTask" → Tasks + newTask().
 - S Pen: NotesNativePlugin listens for Samsung's com.samsung.pen.INSERT (penInsert false = taken
   out; the initial sticky one is skipped) and sends "pen"; with a note open and settings.penCanvas,
   App.tsx opens a new canvas with the pencil. Test: `adb shell am broadcast -a
@@ -143,6 +145,46 @@ features and build commands.
   stops. "Start Recording" (File menu, Mac Dock menu, Android Quick Settings tile
   RecordTileService + icon shortcut → START_RECORDING → "record" event) = `newRecording()`. Test
   with `--use-fake-device-for-media-stream --use-fake-ui-for-media-stream` and `window.__fakeService`.
+- Tasks (2026-12-18, first beta): `tasks` collection in AppData (types.ts `Task`: title, notes,
+  `date` YYYY-MM-DD, `time` HH:MM = a reminder, `repeat`, `flagged`, `priority`, `labels`,
+  `checklist`, `column`, `order`, `archived`, `done`), synced like notes (`tasks:<id>` entries).
+  The sidebar's top row is a Notes | Tasks switch (Sidebar.tsx `ModeSwitch`, `ui.tasks`; Notes is
+  the default): Tasks turns the whole sidebar into the task list (src/ui/TaskList.tsx: search, add,
+  `AllTasks` grouped by src/lib/tasks.ts `groupTasks`) and puts src/ui/Tasks.tsx in the note's
+  place, with Calendar | Board (`ui.taskMode`; View → Tasks ⌘4, Dock menu). Calendar: month with
+  task chips (bars in a narrow card, dots on a phone), the picked day's list under it (Today also
+  lists overdue). Board (src/ui/Board.tsx, the user called it "canvas" but Canvas is the drawing
+  feature): kanban columns in `settings.taskColumns` (synced; colour, card limit, one `done` column
+  that ticks its cards, collapse, sort, reorder by dragging the header), labels in
+  `settings.taskLabels`, cards dragged by pointer events (touch: long press), right-click menu,
+  `openCard` details dialog (description, checklist, status, priority, labels, due, archive). The scroll wheel
+  outside a column scrolls the Board sideways (a column scrolls its own cards).
+  Archived tasks are hidden everywhere but the Archived dialog. Ticking a repeating task moves it
+  to its next day. Reminders (src/lib/reminders.ts): a task with a day and a time. Desktop: the page sends
+  `upcomingReminders` to main (`reminders:set`), which fires them on an exact timer (hidden windows
+  are throttled), again on resume, keeps what went off in userData/reminded.json, click → "tasks"
+  command with the day; Settings → Tasks → Send a Test (`reminders:test`). Android schedules them
+  with @capacitor/local-notifications as exact alarms (USE_EXACT_ALARM in the manifest, else the
+  plugin opens the Alarms & reminders settings on every schedule).
+- Google Tasks (2026-12-18, Settings → Tasks; Google Calendar shows Google Tasks itself, so the
+  user dropped a separate Calendar sync): src/lib/gsyncPlan.ts decides (pure,
+  tests/gsync.test.ts), src/lib/gsync.ts runs it (4 s after task changes, every 5 min, on focus).
+  Own sign-in per device (google.cjs `taskSync`, Android `androidTaskSync`; scope `tasks`). Both
+  ways with a "Delta Notes" list (`settings.googleTasksList`, synced): `task.google` {id, at}, the
+  side changed since `at` wins; Google keeps title/notes/day/done only. Deleting a linked task lists
+  its Google id in `settings.googleGone` (synced) until a device deletes it there. Test with
+  `window.__fakeService` (`__notes.gsync.sync()`). Needs the Tasks API on in project notes-515500.
+- New Task (2026-12-18): src/ui/QuickTask.tsx `TaskForm` (title, notes, flag; a button with a
+  dropdown each for date — round `MiniCalendar`, not the system picker — reminder, repeat,
+  priority, labels). Every day/time field in the app uses src/ui/Pickers.tsx (`DateField`,
+  `TimeField`, `Drop`, `DateMenu`, `TimeMenu`), and Status/Repeat use its `SelectField` /
+  `RepeatField`; no `<input type="date">` or `<select>` in Tasks (system popups are square and
+  can't be styled). `newTask()` opens it as a dialog: the big button at the bottom of
+  the sidebar (Sidebar.tsx `NewButton`, New Note in Notes / New Task in Tasks; a phone's
+  `phone-fab` is the same) and ⌘N in Tasks. ⌃⌘T (Ctrl+Alt+T; `global:quick-task`) from anywhere
+  opens it as the Quick Task panel (Spotlight-like; it grows to fit a dropdown, `task:resize`): main.cjs `createTaskWin`, the page with #task, data kept like
+  the floating note's (windows.ts; isFloat covers it), hides on blur/Esc/add. Test hook steps
+  "task:show", "task!<js>", shot names starting "task".
 - Commands: the native menu (main.cjs `buildMenu`) sends names to `src/ui/commands.ts`; in a
   plain browser App.tsx maps shortcuts to the same names.
 - Importers (`src/import/`): each app's export format → HTML run through the editor's schema

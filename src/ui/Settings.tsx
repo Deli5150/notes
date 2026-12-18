@@ -1,4 +1,4 @@
-import { Bug, Check, ChevronLeft, ChevronRight, FileText, Plug, RotateCcw, Cloud, Download, FileDown, Info, Keyboard, Lightbulb, Lock, MessageSquareText, Palette, RefreshCw, Settings2, Type, Upload, X } from 'lucide-react'
+import { Bug, CalendarCheck, Check, ChevronLeft, ChevronRight, FileText, Plug, RotateCcw, Cloud, Download, FileDown, Info, Keyboard, Lightbulb, Lock, MessageSquareText, Palette, RefreshCw, Settings2, Type, Upload, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { create } from 'zustand'
 import { useShallow } from 'zustand/react/shallow'
@@ -20,6 +20,8 @@ import { useStore } from '../lib/store'
 import { syncNow, turnOffSync, turnOnSync, useSyncState } from '../lib/syncRunner'
 import { THEMES } from '../lib/themes'
 import { useUi, type SettingsPage } from '../lib/ui'
+import { testReminder } from '../lib/reminders'
+import { connectGoogle, disconnectGoogle, googleTasksSignedIn, syncGoogleTasks, useGoogleTasks } from '../lib/gsync'
 import { assignable, formatKeys, useKeys, useShortcuts } from '../lib/shortcuts'
 import { checkForUpdates, downloadUpdate, installUpdate, useUpdate } from '../lib/updater'
 import type { AppData, CanvasBackground, FeedSource, ServiceId, MathResults, Paper, Settings as SettingsT, SortBy, StartWith, TitleEngine } from '../lib/types'
@@ -37,6 +39,7 @@ const PAGES: Array<{ id: SettingsPage; label: string; icon: React.ReactNode }> =
   { id: 'editor', label: 'Text', icon: <Type size={16} /> },
   { id: 'lock', label: 'Password', icon: <Lock size={16} /> },
   { id: 'sync', label: 'Google Sync', icon: <Cloud size={16} /> },
+  { id: 'tasks', label: 'Tasks', icon: <CalendarCheck size={16} /> },
   { id: 'services', label: 'Connected Services', icon: <Plug size={16} /> },
   { id: 'import', label: 'Import', icon: <Download size={16} /> },
   { id: 'export', label: 'Export & Backup', icon: <Upload size={16} /> },
@@ -650,6 +653,84 @@ function SyncPage() {
   )
 }
 
+function TasksPage() {
+  const s = useStore(useShallow((st) => ({ tasks: st.settings.googleTasks, account: st.settings.googleTasksAccount })))
+  const { busy, error, lastRun } = useGoogleTasks()
+  const [working, setWorking] = useState(false)
+  const [signError, setSignError] = useState('')
+  const available = googleAvailable()
+  const signedIn = Boolean(s.account) && googleTasksSignedIn()
+  const turn = (patch: Partial<SettingsT>) => {
+    set(patch)
+    void syncGoogleTasks()
+  }
+  return (
+    <>
+      <div className="set-hero">
+        <CalendarCheck size={34} strokeWidth={1.4} />
+        <div>
+          <div className="set-hero-title">Google Tasks</div>
+          <div className="set-sub">Keep your tasks in Google Tasks too, so they show up in Google Calendar and the Google Tasks app. Notes keeps them in a “Delta Notes” list of its own.</div>
+        </div>
+      </div>
+      <Group>
+        {signedIn ? (
+          <Row label="Signed in" sub={s.account}>
+            <button
+              className="btn"
+              onClick={async () => {
+                if (await confirm({ title: 'Sign out of Google?', message: 'Your tasks stay here and in Google; they just stop being kept in step on this device.', ok: 'Sign Out' })) await disconnectGoogle()
+              }}
+            >
+              Sign Out
+            </button>
+          </Row>
+        ) : (
+          <Row label="Google account" sub={available ? 'Sign in on each device you want to keep Google up to date from.' : 'This copy of Notes wasn’t built with a Google client, so it can’t sign in.'}>
+            <button
+              className="btn btn-primary"
+              disabled={!available || working}
+              onClick={async () => {
+                setWorking(true)
+                setSignError('')
+                try {
+                  await connectGoogle()
+                  turn({ googleTasks: true })
+                } catch (e) {
+                  setSignError((e as Error).message)
+                } finally {
+                  setWorking(false)
+                }
+              }}
+            >
+              {working ? 'Waiting for Google…' : 'Sign in with Google'}
+            </button>
+          </Row>
+        )}
+        <Row label="Keep tasks in Google Tasks" sub="Both ways: tick, edit or add one in Google Calendar or Google Tasks and it changes here too. Google keeps only the day, so times, priorities, labels and columns stay in Notes.">
+          <Toggle on={signedIn && s.tasks} onChange={(v) => signedIn && turn({ googleTasks: v })} />
+        </Row>
+        {signedIn && s.tasks && (
+          <Row label="Last synced" sub={busy ? 'Syncing…' : lastRun ? new Date(lastRun).toLocaleString() : 'Not yet'}>
+            <button className="btn" disabled={busy} onClick={() => void syncGoogleTasks()}>
+              Sync Now
+            </button>
+          </Row>
+        )}
+      </Group>
+      {(signError || (signedIn && error)) && <div className="set-error">{signError || error}</div>}
+      <Group title="Reminders">
+        <Row label="Remind me at a task’s time" sub={isAndroid ? 'A task with a day and a time sends a notification then, even with Notes closed.' : 'A task with a day and a time sends a notification then, while Notes is running (on a Mac, with its window closed too).'}>
+          <button className="btn" onClick={() => void testReminder()}>
+            Send a Test
+          </button>
+        </Row>
+      </Group>
+      {working && !isAndroid && <div className="set-note">Finish signing in in your browser, then come back here.</div>}
+    </>
+  )
+}
+
 // Each app's own icon (from its App Store or Google Play listing; Apple Notes' from the Mac).
 const IMPORT_ICONS: Record<string, string> = import.meta.glob('../assets/import/*.png', { eager: true, import: 'default', query: '?url' })
 const importIcon = (id: string): string | undefined => IMPORT_ICONS[`../assets/import/${id}.png`]
@@ -1176,6 +1257,7 @@ const RENDER: Record<SettingsPage, () => React.ReactElement> = {
   editor: TextPage,
   lock: PasswordPage,
   sync: SyncPage,
+  tasks: TasksPage,
   import: ImportPage,
   export: ExportPage,
   services: ServicesPage,

@@ -1,6 +1,6 @@
 {
   "name": "notes",
-  "version": "1.0.9",
+  "version": "1.0.10-beta.1",
   "description": "Delta Notes — a notes app for macOS, Windows and Android (installed as “Notes”)",
   "type": "module",
   "private": true,
@@ -24,6 +24,7 @@
     "@capacitor/browser": "8.0.5",
     "@capacitor/core": "^8.6.2",
     "@capacitor/filesystem": "^8.1.5",
+    "@capacitor/local-notifications": "^8.3.2",
     "@capacitor/share": "^8.0.3",
     "@excalidraw/excalidraw": "^0.18.1",
     "@fontsource-variable/google-sans-flex": "^5.3.2",

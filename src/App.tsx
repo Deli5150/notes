@@ -1,5 +1,5 @@
 import { App as CapApp } from '@capacitor/app'
-import { ChevronLeft, SquarePen } from 'lucide-react'
+import { ChevronLeft } from 'lucide-react'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { useCanvas } from './canvas/state'
 
@@ -10,10 +10,13 @@ import { applyImport, importFiles } from './import'
 import * as exporter from './lib/export'
 import * as lock from './lib/lock'
 import { dropIfBlank, flushSave, useStore } from './lib/store'
-import { onNewNoteRequest, onPen, onRecordRequest, paintBars, startInsets } from './lib/android'
+import { onNewNoteRequest, onNewTaskRequest, onPen, onRecordRequest, paintBars, startInsets } from './lib/android'
 import { backToList, isPhone, usePhone } from './lib/phone'
 import { desktop, isAndroid, isMac } from './lib/storage'
 import { addCanvas, newNote, newQuickNote, newRecording } from './ui/actions'
+import { TasksView } from './ui/Tasks'
+import { startReminders } from './lib/reminders'
+import { startGoogleTasks, syncGoogleTasks, useGoogleTasks } from './lib/gsync'
 import { startSync, syncNow } from './lib/syncRunner'
 import { applyTheme } from './lib/themes'
 import { useUi } from './lib/ui'
@@ -27,7 +30,8 @@ import { runCommand } from './ui/commands'
 import { Gallery } from './ui/NoteList'
 import { OverlayHost, ToastHost } from './ui/overlays'
 import { SettingsWindow, settingsBack } from './ui/Settings'
-import { Sidebar } from './ui/Sidebar'
+import { NewButton, Sidebar } from './ui/Sidebar'
+import { newTask } from './ui/QuickTask'
 import { Toolbar } from './ui/Toolbar'
 import { UpdateSheet, useUpdateSheet } from './ui/UpdateSheet'
 
@@ -79,7 +83,7 @@ function browserShortcut(e: KeyboardEvent): string | null {
 }
 
 // For the screenshot hook and debugging: the stores and commands.
-;(window as unknown as { __notes: unknown }).__notes = { store: useStore, ui: useUi, run: runCommand, editor: useEditorRef, importFiles, applyImport, lock, exporter, updater: { check: checkForUpdates, state: useUpdate }, feeds }
+;(window as unknown as { __notes: unknown }).__notes = { store: useStore, ui: useUi, run: runCommand, editor: useEditorRef, importFiles, applyImport, lock, exporter, updater: { check: checkForUpdates, state: useUpdate }, feeds, gsync: { sync: syncGoogleTasks, state: useGoogleTasks } }
 
 export default function App() {
   const loaded = useStore((s) => s.loaded)
@@ -92,6 +96,7 @@ export default function App() {
   const noteId = useUi((s) => s.noteId)
   const galleryOpen = useUi((s) => s.galleryOpen)
   const browser = useUi((s) => s.attachmentsBrowser)
+  const tasksOpen = useUi((s) => s.tasks)
   const canvasOpen = useCanvas((s) => Boolean(s.open))
   const phone = usePhone()
   const phoneNote = useUi((s) => s.phoneNote)
@@ -157,6 +162,17 @@ export default function App() {
       newQuickNote()
     })
     onRecordRequest(() => void newRecording())
+    // The Quick Task tile / icon shortcut: Tasks, with the New Task form open.
+    onNewTaskRequest(() => {
+      useUi.setState({ settings: null, tasks: true })
+      newTask()
+    })
+    // A task's reminder was clicked: Tasks, on its day.
+    startGoogleTasks()
+    startReminders((day) => {
+      useUi.setState({ settings: null })
+      useUi.getState().openTasks(day)
+    })
     // Android's back button (or gesture): close what's on top, then back to the list, then out.
     const back = isAndroid
       ? CapApp.addListener('backButton', () => {
@@ -166,6 +182,8 @@ export default function App() {
           else if (useUpdateSheet.getState().open) useUpdateSheet.setState({ open: false })
           else if (ui.settings) settingsBack()
           else if (ui.findOpen) useUi.setState({ findOpen: false })
+          else if (ui.tasks && ui.phoneNote) useUi.setState({ phoneNote: false })
+          else if (ui.tasks) useUi.setState({ tasks: false })
           else if (ui.phoneNote) backToList()
           else void CapApp.minimizeApp()
         })
@@ -217,7 +235,8 @@ export default function App() {
   const platform = desktop ? `is-${desktop.platform}` : isAndroid ? 'is-android' : 'is-web'
 
   let main: React.ReactNode
-  if (browser) main = <AttachmentsBrowser />
+  if (tasksOpen) main = <TasksView />
+  else if (browser) main = <AttachmentsBrowser />
   else if (view === 'gallery' && !galleryOpen && !phone) main = <Gallery />
   else
     main = (
@@ -241,16 +260,14 @@ export default function App() {
   if (phone)
     return (
       <div className={`app ${platform} is-phone`}>
-        {phoneNote && noteId ? (
+        {phoneNote && (tasksOpen || noteId) ? (
           <main className={`stage${phoneMove}`}>
             <div className="card">{main}</div>
           </main>
         ) : (
           <div className={`phone-list${phoneMove}`}>
             <Sidebar width={0} onSettings={() => useUi.setState({ settings: 'home' })} onFeedback={() => useUi.setState({ settings: 'feedback' })} />
-            <button className="phone-fab" aria-label="New Note" onClick={() => newNote()}>
-              <SquarePen size={22} />
-            </button>
+            <NewButton className="phone-fab" />
           </div>
         )}
         <SettingsWindow />

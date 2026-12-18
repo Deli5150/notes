@@ -86,7 +86,7 @@ async function syncOnce(): Promise<void> {
   try {
     const remote = await drive.download()
     const s = useStore.getState()
-    const result = merge({ folders: s.folders, notes: s.notes, settings: s.settings }, s.sync, remote)
+    const result = merge({ folders: s.folders, notes: s.notes, tasks: s.tasks, settings: s.settings }, s.sync, remote)
     if (result.changedRemote) await drive.upload(result.doc)
     const latest = useStore.getState()
     // Changed here meanwhile: merge again rather than overwrite that change.

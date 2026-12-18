@@ -2,10 +2,10 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { DEFAULT_SETTINGS } from '../src/lib/defaults.ts'
 import { emptyDoc, emptyMeta, merge, rememberUpload, stampChanges } from '../src/lib/sync.ts'
-import type { Note } from '../src/lib/types.ts'
+import type { Note, Task } from '../src/lib/types.ts'
 
 const note = (id: string, html: string, at = 1): Note => ({ id, folderId: 'notes', html, text: html, title: html, createdAt: at, updatedAt: at, pinned: false, tags: [], attachments: [], hasChecklist: false })
-const data = (notes: Note[]) => ({ folders: [], notes, settings: { ...DEFAULT_SETTINGS } })
+const data = (notes: Note[], tasks: Task[] = []) => ({ folders: [], notes, tasks, settings: { ...DEFAULT_SETTINGS } })
 
 test('a first sync uploads everything', () => {
   const local = data([note('a', 'A')])
@@ -59,4 +59,19 @@ test('a real edit on another device after the upload is still a conflict', () =>
   const theirs = { ...first.doc, entries: { 'notes:a': { at: 115, value: note('a', 'theirs') } } }
   const second = merge(data([note('a', 'mine more')]), meta1, theirs, 130, () => 'copy')
   assert.equal(second.conflicts, 1)
+})
+
+test('tasks sync like notes: added, ticked off and deleted', () => {
+  const task = (id: string, done = false): Task => ({ id, title: id, done, createdAt: 1, updatedAt: 1 })
+  const local = data([], [task('t1')])
+  const meta = stampChanges(data([]), local, emptyMeta(), 10)!
+  const up = merge(local, meta, emptyDoc(), 20)
+  assert.ok(up.doc.entries['tasks:t1'])
+  // Another device ticks it off and adds one.
+  const remote = { ...up.doc, entries: { ...up.doc.entries, 'tasks:t1': { at: 30, value: task('t1', true) }, 'tasks:t2': { at: 30, value: task('t2') } } }
+  const r = merge(local, up.meta, remote, 40)
+  assert.deepEqual(r.data.tasks.map((t) => [t.id, t.done]), [['t1', true], ['t2', false]])
+  // A document from before Tasks (no tasks entries) leaves them alone.
+  const old = merge({ folders: [], notes: [], settings: { ...DEFAULT_SETTINGS } } as never, emptyMeta(), emptyDoc(), 50)
+  assert.deepEqual(old.data.tasks, [])
 })

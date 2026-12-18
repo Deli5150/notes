@@ -8,6 +8,8 @@ public class MainActivity extends BridgeActivity {
     public static final String NEW_NOTE = "app.notes.android.NEW_NOTE";
     /** Opens on a new note that starts recording (its Quick Settings tile, the icon's shortcut). */
     public static final String START_RECORDING = "app.notes.android.START_RECORDING";
+    /** Opens on the New Task form (its Quick Settings tile, the icon's shortcut). */
+    public static final String NEW_TASK = "app.notes.android.NEW_TASK";
 
     @Override
     public void onCreate(Bundle savedInstanceState) {

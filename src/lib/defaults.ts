@@ -16,7 +16,19 @@ export const DEFAULT_SETTINGS: Settings = {
   lineHeight: 1.45,
   tags: true,
   checkUpdates: true,
+  taskColumns: [
+    { id: 'todo', name: 'To Do', color: 'blue' },
+    { id: 'doing', name: 'In Progress', color: 'orange' },
+    { id: 'done', name: 'Done', color: 'green', done: true }
+  ],
+  taskLabels: [
+    { id: 'work', name: 'Work', color: 'blue' },
+    { id: 'personal', name: 'Personal', color: 'green' },
+    { id: 'idea', name: 'Idea', color: 'purple' }
+  ],
   betaUpdates: false,
+  googleTasks: false,
+  googleGone: [],
   translucent: true,
   quickNoteShortcut: true,
   shortcuts: {},
@@ -68,6 +80,6 @@ export function welcomeNote(now = Date.now()): Note {
   }
 }
 
-export const emptyData = (): AppData => ({ version: 1, folders: systemFolders(), notes: [], settings: { ...DEFAULT_SETTINGS } })
+export const emptyData = (): AppData => ({ version: 1, folders: systemFolders(), notes: [], tasks: [], settings: { ...DEFAULT_SETTINGS } })
 
 export const uid = (): string => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`

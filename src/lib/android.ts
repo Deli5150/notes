@@ -10,6 +10,7 @@ interface NotesNative {
   addListener(event: 'insets', fn: (e: Insets) => void): Promise<{ remove(): Promise<void> }>
   addListener(event: 'newNote', fn: () => void): Promise<{ remove(): Promise<void> }>
   addListener(event: 'record', fn: () => void): Promise<{ remove(): Promise<void> }>
+  addListener(event: 'newTask', fn: () => void): Promise<{ remove(): Promise<void> }>
   addListener(event: 'pen', fn: (e: { inserted: boolean }) => void): Promise<{ remove(): Promise<void> }>
   googleAuthorize(o: { interactive: boolean; scopes?: string[] }): Promise<{ accessToken: string }>
   downloadUpdate(o: { url: string; name: string; sha256?: string }): Promise<{ path: string }>
@@ -60,6 +61,11 @@ export function onNewNoteRequest(fn: () => void): void {
 /** The "Start Recording" Quick Settings tile or icon shortcut: a new note, recording. */
 export function onRecordRequest(fn: () => void): void {
   void native?.addListener('record', fn)
+}
+
+/** The "Quick Task" Quick Settings tile or icon shortcut: the New Task form. */
+export function onNewTaskRequest(fn: () => void): void {
+  void native?.addListener('newTask', fn)
 }
 
 /** A Samsung S Pen taken out (inserted: false) or put back. */
@@ -135,6 +141,7 @@ function session(key: string, scopes?: string[]) {
   }
   const auth = (t: string, headers?: Record<string, string>) => ({ ...headers, Authorization: `Bearer ${t}` })
   return {
+    signedIn: remembered,
     signIn: async () => void (await authorize(true)),
     async signOut() {
       // Gives up Notes' access too, so signing in again asks afresh.
@@ -162,3 +169,6 @@ export const androidFetchBytes = syncSession.fetchBytes
 
 /** Google Tasks, read-only (Settings → Connected Services). */
 export const androidTasks = session('notes.google-tasks-signed-in', ['https://www.googleapis.com/auth/tasks.readonly'])
+
+/** Tasks' sync with Google Tasks, both ways (src/lib/gsync.ts). */
+export const androidTaskSync = session('notes.google-tasksync-signed-in', ['https://www.googleapis.com/auth/tasks'])

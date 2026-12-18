@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Long-press the Notes icon: "New note", "Start recording". -->
+<!-- Long-press the Notes icon: "New note", "Start recording", "Quick task". -->
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
     <shortcut
         android:shortcutId="new_note"
@@ -18,6 +18,16 @@
         android:shortcutShortLabel="@string/shortcut_record">
         <intent
             android:action="app.notes.android.START_RECORDING"
+            android:targetPackage="app.notes.android"
+            android:targetClass="app.notes.android.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="quick_task"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_quick_task">
+        <intent
+            android:action="app.notes.android.NEW_TASK"
             android:targetPackage="app.notes.android"
             android:targetClass="app.notes.android.MainActivity" />
     </shortcut>

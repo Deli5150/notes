@@ -3,7 +3,8 @@ import { derive, splitTitle, titleFor } from './content'
 import { DEFAULT_SETTINGS, emptyData, isSystemFolder, systemFolders, uid, welcomeNote } from './defaults'
 import { loadData, saveData } from './storage'
 import { emptyMeta, stampChanges, type SyncMeta } from './sync'
-import { DEFAULT_FOLDER, QUICK_NOTES, type AppData, type Folder, type Note, type Settings, type SmartFilter } from './types'
+import { nextDate } from './tasks'
+import { DEFAULT_FOLDER, QUICK_NOTES, type AppData, type Folder, type Note, type Settings, type SmartFilter, type Task } from './types'
 
 // All of Notes' data in one store, saved (shortly after each change) as a single JSON document.
 
@@ -35,6 +36,15 @@ interface Store extends AppData {
   /** Adds or replaces whole notes by id (notes mirrored from a connected service). */
   upsertNotes(notes: Note[]): void
   replaceAll(data: AppData): void
+  addTask(task: Partial<Task> & { title: string }): Task
+  updateTask(id: string, patch: Partial<Task>): void
+  /** Ticks it off (a repeating one moves on to its next day instead), or back on. */
+  toggleTask(id: string): void
+  deleteTasks(ids: string[]): void
+  /** Puts deleted tasks back (Undo). */
+  restoreTasks(tasks: Task[]): void
+  /** Several tasks changed at once (moving a column's cards, sorting). */
+  patchTasks(patches: Array<[string, Partial<Task>]>): void
 }
 
 /** Fills in anything an older or hand-edited file is missing. */
@@ -60,7 +70,10 @@ export function normalize(raw: Partial<AppData>): AppData {
   const settings = { ...DEFAULT_SETTINGS, ...(raw.settings ?? {}) }
   // 'local' was the old default, from before titles could come from Apple Intelligence.
   if ((settings.titleEngine as string) === 'local') settings.titleEngine = 'auto'
-  return { version: 1, folders, notes, settings }
+  const tasks = (Array.isArray(raw.tasks) ? raw.tasks : [])
+    .filter((t) => t && t.id)
+    .map((t) => ({ ...t, title: t.title ?? '', done: Boolean(t.done), createdAt: t.createdAt ?? Date.now(), updatedAt: t.updatedAt ?? t.createdAt ?? Date.now() }))
+  return { version: 1, folders, notes, tasks, settings }
 }
 
 /** Notes from before the title field: their first heading becomes the title. */
@@ -71,7 +84,7 @@ function withName(n: Note): Note {
   return { ...n, name, html, ...derive(html), title: name }
 }
 
-const dataOf = (s: Store): AppData => ({ version: 1, folders: s.folders, notes: s.notes, settings: s.settings })
+const dataOf = (s: Store): AppData => ({ version: 1, folders: s.folders, notes: s.notes, tasks: s.tasks, settings: s.settings })
 
 /** A folder and every folder inside it. */
 export function folderTree(folders: Folder[], id: string): string[] {
@@ -247,6 +260,48 @@ export const useStore = create<Store>((set, get) => ({
 
   replaceAll(data) {
     set({ ...normalize(data) })
+  },
+
+  addTask(t) {
+    const now = Date.now()
+    const task: Task = { done: false, ...t, google: null, id: uid(), title: t.title.trim(), createdAt: now, updatedAt: now }
+    set((s) => ({ tasks: [...s.tasks, task] }))
+    return task
+  },
+
+  updateTask(id, patch) {
+    set((s) => ({ tasks: s.tasks.map((t) => (t.id === id ? { ...t, ...patch, updatedAt: Date.now() } : t)) }))
+  },
+
+  toggleTask(id) {
+    const t = get().tasks.find((x) => x.id === id)
+    if (!t) return
+    if (!t.done && t.repeat && t.date) get().updateTask(id, { date: nextDate(t.date, t.repeat) })
+    else get().updateTask(id, t.done ? { done: false, doneAt: undefined } : { done: true, doneAt: Date.now() })
+  },
+
+  deleteTasks(ids) {
+    const gone = new Set(ids)
+    // Ones in Google Tasks are deleted there too, by whichever device syncs with it next (gsync.ts).
+    const google = get().tasks.flatMap((t) => (gone.has(t.id) && t.google ? [t.google.id] : []))
+    set((s) => ({
+      tasks: s.tasks.filter((t) => !gone.has(t.id)),
+      ...(google.length ? { settings: { ...s.settings, googleGone: [...s.settings.googleGone, ...google] } } : {})
+    }))
+  },
+
+  patchTasks(patches) {
+    const by = new Map(patches)
+    const now = Date.now()
+    set((s) => ({ tasks: s.tasks.map((t) => (by.has(t.id) ? { ...t, ...by.get(t.id), updatedAt: now } : t)) }))
+  },
+
+  restoreTasks(tasks) {
+    const back = new Set(tasks.flatMap((t) => (t.google ? [t.google.id] : [])))
+    set((s) => ({
+      tasks: [...s.tasks.filter((t) => !tasks.some((x) => x.id === t.id)), ...tasks],
+      ...(back.size ? { settings: { ...s.settings, googleGone: s.settings.googleGone.filter((id) => !back.has(id)) } } : {})
+    }))
   }
 }))
 
@@ -267,8 +322,17 @@ const changeListeners = new Set<(structural: boolean) => void>()
 export const onLocalChange = (fn: (structural: boolean) => void): (() => void) => (changeListeners.add(fn), () => changeListeners.delete(fn))
 
 /** True when the change is more than an edit to the text of notes that already existed. */
-export function isStructural(prev: Pick<Store, 'notes' | 'folders'>, next: Pick<Store, 'notes' | 'folders'>): boolean {
+export function isStructural(prev: Pick<Store, 'notes' | 'folders' | 'tasks'>, next: Pick<Store, 'notes' | 'folders' | 'tasks'>): boolean {
   if (prev.folders !== next.folders || prev.notes.length !== next.notes.length) return true
+  // Tasks added, removed, ticked off or moved go up straight away (typing in one waits).
+  if (prev.tasks !== next.tasks) {
+    if (prev.tasks.length !== next.tasks.length) return true
+    const before = new Map(prev.tasks.map((t) => [t.id, t]))
+    for (const t of next.tasks) {
+      const o = before.get(t.id)
+      if (!o || o.done !== t.done || o.date !== t.date || o.time !== t.time) return true
+    }
+  }
   const before = new Map(prev.notes.map((n) => [n.id, n]))
   for (const n of next.notes) {
     const o = before.get(n.id)

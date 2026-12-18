@@ -7,13 +7,14 @@ const note = (id: string, extra: Partial<Note> = {}): Note => ({ id, folderId: '
 
 test('creating, deleting, moving and pinning sync at once; typing waits (issue #2)', () => {
   const folders: never[] = []
+  const tasks: never[] = []
   const a = note('a'), b = note('b')
-  const base = { folders, notes: [a, b] }
-  assert.equal(isStructural(base, { folders, notes: [a, b, note('c')] }), true)
-  assert.equal(isStructural(base, { folders, notes: [a] }), true)
-  assert.equal(isStructural(base, { folders, notes: [a, { ...b, deletedAt: 1 }] }), true)
-  assert.equal(isStructural(base, { folders, notes: [a, { ...b, folderId: 'g' }] }), true)
-  assert.equal(isStructural(base, { folders, notes: [a, { ...b, pinned: true }] }), true)
-  assert.equal(isStructural(base, { folders: [], notes: [a, b] }), true)
-  assert.equal(isStructural(base, { folders, notes: [a, { ...b, html: '<p>hi</p>', text: 'hi' }] }), false)
+  const base = { folders, tasks, notes: [a, b] }
+  assert.equal(isStructural(base, { folders, tasks, notes: [a, b, note('c')] }), true)
+  assert.equal(isStructural(base, { folders, tasks, notes: [a] }), true)
+  assert.equal(isStructural(base, { folders, tasks, notes: [a, { ...b, deletedAt: 1 }] }), true)
+  assert.equal(isStructural(base, { folders, tasks, notes: [a, { ...b, folderId: 'g' }] }), true)
+  assert.equal(isStructural(base, { folders, tasks, notes: [a, { ...b, pinned: true }] }), true)
+  assert.equal(isStructural(base, { folders: [], tasks, notes: [a, b] }), true)
+  assert.equal(isStructural(base, { folders, tasks, notes: [a, { ...b, html: '<p>hi</p>', text: 'hi' }] }), false)
 })

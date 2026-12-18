@@ -21,11 +21,12 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
 import { FloatingNote } from './ui/FloatingNote'
+import { QuickTaskWindow } from './ui/QuickTask'
 import './styles/app.css'
 import './styles/editor.css'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    {location.hash === '#float' ? <FloatingNote /> : <App />}
+    {location.hash === '#float' ? <FloatingNote /> : location.hash === '#task' ? <QuickTaskWindow /> : <App />}
   </StrictMode>
 )

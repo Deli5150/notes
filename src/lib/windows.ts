@@ -1,6 +1,6 @@
 import { desktop } from './storage'
 import { exportData, useStore } from './store'
-import type { Folder, Note, Settings } from './types'
+import type { Folder, Note, Settings, Task } from './types'
 
 // The desktop app can have two windows on the same notes: the main one and the floating Quick Note.
 // Each keeps its own copy of the data and sends the other what it changed (through desktop/main.cjs).
@@ -9,10 +9,11 @@ export interface Patch {
   notes?: Note[]
   removed?: string[]
   folders?: Folder[]
+  tasks?: Task[]
   settings?: Settings
 }
 
-type Data = { notes: Note[]; folders: Folder[]; settings: Settings }
+type Data = { notes: Note[]; folders: Folder[]; tasks: Task[]; settings: Settings }
 
 /** What changed from one state to the next: notes by reference, folders and settings whole. */
 export function diffData(prev: Data, next: Data): Patch | null {
@@ -26,6 +27,7 @@ export function diffData(prev: Data, next: Data): Patch | null {
     if (removed.length) out.removed = removed
   }
   if (next.folders !== prev.folders) out.folders = next.folders
+  if (next.tasks !== prev.tasks) out.tasks = next.tasks
   if (next.settings !== prev.settings) out.settings = next.settings
   return Object.keys(out).length ? out : null
 }
@@ -41,7 +43,7 @@ export function applyPatch(data: Data, patch: Patch): Partial<Data> {
     const known = new Set(notes.map((n) => n.id))
     notes = [...patch.notes.filter((n) => !known.has(n.id)), ...notes.map((n) => byId.get(n.id) ?? n)]
   }
-  return { notes, ...(patch.folders ? { folders: patch.folders } : {}), ...(patch.settings ? { settings: patch.settings } : {}) }
+  return { notes, ...(patch.folders ? { folders: patch.folders } : {}), ...(patch.tasks ? { tasks: patch.tasks } : {}), ...(patch.settings ? { settings: patch.settings } : {}) }
 }
 
 let applying = false

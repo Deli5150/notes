@@ -62,8 +62,9 @@ function receiveCode(open, state) {
 }
 
 /**
- * One Google sign-in: its scope, where its refresh token is kept, and which API hosts it may call.
- * Sync (Drive) and Google Tasks each have their own, so turning one off doesn't sign out the other.
+ * One Google sign-in: its scope (or scopes, space-separated), where its refresh token is kept, and
+ * which API hosts it may call. Sync (Drive), the Google Tasks Smart Folders and Tasks' Google
+ * Tasks / Calendar sync each have their own, so turning one off doesn't sign out the others.
  */
 function account({ scope, file, hosts, missing }) {
   const TOKEN_FILE = () => path.join(app.getPath('userData'), file)
@@ -107,7 +108,7 @@ function account({ scope, file, hosts, missing }) {
     }, state)
     const tokens = await tokenRequest({ code, code_verifier: verifier, grant_type: 'authorization_code', redirect_uri: redirectUri })
     if (!tokens.refresh_token) throw new Error('Google didn’t allow offline access. Try again.')
-    if (!String(tokens.scope ?? '').includes(scope)) throw new Error(missing)
+    if (scope.split(' ').some((s) => !String(tokens.scope ?? '').includes(s))) throw new Error(missing)
     saveRefresh(tokens.refresh_token)
     access = { token: tokens.access_token, expiresAt: Date.now() + (tokens.expires_in ?? 3600) * 1000 }
     const me = await authFetch('https://www.googleapis.com/oauth2/v3/userinfo', {}).catch(() => null)
@@ -172,7 +173,7 @@ function account({ scope, file, hosts, missing }) {
     if (refresh) await net.fetch(`https://oauth2.googleapis.com/revoke?token=${encodeURIComponent(refresh)}`, { method: 'POST' }).catch(() => {})
   }
 
-  return { signIn, signOut, authFetch, authFetchBytes }
+  return { signIn, signOut, authFetch, authFetchBytes, signedIn: () => Boolean(loadRefresh()) }
 }
 
 const sync = account({
@@ -190,4 +191,12 @@ const tasks = account({
   missing: 'Notes needs to see your tasks to show them. Try again and leave the box ticked.'
 })
 
-module.exports = { configured: () => Boolean(client.clientId), ...sync, tasks }
+/** Tasks ↔ Google Tasks, both ways (src/lib/gsync.ts). Full access, apart from the read-only one. */
+const taskSync = account({
+  scope: 'https://www.googleapis.com/auth/tasks',
+  file: 'google-tasksync-token.bin',
+  hosts: /^https:\/\/(tasks|www)\.googleapis\.com\//,
+  missing: 'Notes needs your tasks to keep them up to date. Try again and leave the box ticked.'
+})
+
+module.exports = { configured: () => Boolean(client.clientId), ...sync, tasks, taskSync }

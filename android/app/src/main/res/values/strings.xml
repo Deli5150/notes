@@ -6,6 +6,8 @@
     <string name="shortcut_new_note">New note</string>
     <string name="tile_record">Start Recording</string>
     <string name="shortcut_record">Start recording</string>
+    <string name="tile_quick_task">Quick Task</string>
+    <string name="shortcut_quick_task">Quick task</string>
     <string name="package_name">app.notes.android</string>
     <string name="custom_url_scheme">app.notes.android</string>
 </resources>

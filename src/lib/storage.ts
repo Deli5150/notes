@@ -44,6 +44,10 @@ export interface DesktopBridge {
   linkPreview(url: string): Promise<LinkPreview | null>
   openExternal(url: string): void
   closeWindow(): void
+  /** The coming reminders; main shows each as a system notification at its time (clicking one sends the "tasks" command with its day). */
+  setReminders?(list: Array<{ key: string; at: number; title: string; body: string; day: string }>): void
+  /** Shows a sample reminder now. */
+  testReminder?(): void
   /** A canvas is open: the menu's ⌘ shortcuts (undo, select all, duplicate…) go to it instead. */
   setCanvasOpen(on: boolean): void
   onCanvasKey(cb: (key: { key: string; code: string; metaKey: boolean; ctrlKey: boolean; shiftKey: boolean; altKey: boolean }) => void): () => void
@@ -51,6 +55,16 @@ export interface DesktopBridge {
   secrets: {
     get(name: string): Promise<string | null>
     set(name: string, value: string | null): Promise<void>
+  }
+  /** The New Task panel (desktop/main.cjs createTaskWin, src/ui/QuickTask.tsx). */
+  quickTask: {
+    show(): void
+    hide(): void
+    /** Fits the window to its content. */
+    resize(height: number): void
+    /** Hides it and shows Tasks in the main window, on that day. */
+    openTasks(day?: string | null): void
+    onShown(cb: () => void): () => void
   }
   float: {
     toggle(): void
@@ -100,6 +114,13 @@ export interface DesktopBridge {
       signIn(): Promise<string | undefined>
       signOut(): Promise<void>
       fetch(url: string, init?: FetchInit): Promise<{ status: number; ok: boolean; text: string }>
+    }
+    /** Tasks' sync with Google Tasks (src/lib/gsync.ts), its own sign-in. */
+    taskSync: {
+      signIn(): Promise<string | undefined>
+      signOut(): Promise<void>
+      fetch(url: string, init?: FetchInit): Promise<{ status: number; ok: boolean; text: string }>
+      signedIn(): boolean
     }
   }
   updater: {

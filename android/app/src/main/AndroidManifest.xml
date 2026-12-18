@@ -52,6 +52,19 @@
             <meta-data android:name="android.service.quicksettings.ACTIVE_TILE" android:value="false" />
         </service>
 
+        <!-- "Quick Task" in Quick Settings: the New Task form. -->
+        <service
+            android:name=".QuickTaskTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_task"
+            android:label="@string/tile_quick_task"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <meta-data android:name="android.service.quicksettings.ACTIVE_TILE" android:value="false" />
+        </service>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -71,4 +84,8 @@
     <!-- Recordings (the WebView asks for the microphone when one starts). -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <!-- Tasks' reminders go off on the minute (granted by itself on Android 13+; the
+         notifications plugin adds SCHEDULE_EXACT_ALARM for 12). Without it the plugin would open
+         the "Alarms & reminders" settings each time it schedules them. -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
 </manifest>

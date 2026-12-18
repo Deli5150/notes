@@ -1,3 +1,4 @@
+import { newTask } from './QuickTask'
 import { useEditorRef } from '../editor/Editor'
 import { STYLES } from './FormatPanel'
 import { useStore } from '../lib/store'
@@ -44,7 +45,9 @@ export function runCommand(cmd: string, arg?: string): void {
   }
   switch (cmd) {
     case 'new-note':
-      newNote()
+      // In Tasks, ⌘N makes a task.
+      if (useUi.getState().tasks) newTask()
+      else newNote()
       break
     case 'close-note':
       // ⌘W closes the open note, then the window.
@@ -53,6 +56,12 @@ export function runCommand(cmd: string, arg?: string): void {
       break
     case 'new-quick-note':
       newQuickNote()
+      break
+    case 'tasks':
+      // From a reminder: that day. From the menu: open or close.
+      if (arg) useUi.getState().openTasks(arg)
+      else if (useUi.getState().tasks) useUi.setState({ tasks: false })
+      else useUi.getState().openTasks()
       break
     case 'start-recording':
       void newRecording()
