@@ -108,6 +108,8 @@ export interface DesktopBridge {
     download(): Promise<void>
     install(): Promise<void>
     setAuto(enabled: boolean): void
+    /** Offer betas (pre-releases) too. */
+    setBeta(enabled: boolean): void
     onChange(cb: (status: UpdateStatus) => void): () => void
   }
 }

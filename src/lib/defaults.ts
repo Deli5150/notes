@@ -16,6 +16,7 @@ export const DEFAULT_SETTINGS: Settings = {
   lineHeight: 1.45,
   tags: true,
   checkUpdates: true,
+  betaUpdates: false,
   translucent: true,
   quickNoteShortcut: true,
   shortcuts: {},

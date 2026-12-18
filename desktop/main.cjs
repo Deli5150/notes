@@ -887,6 +887,7 @@ ipcMain.handle('update:check', (_e, quiet) => updater.checkForUpdates(Boolean(qu
 ipcMain.handle('update:download', () => updater.downloadUpdate())
 ipcMain.handle('update:install', () => updater.installUpdate())
 ipcMain.on('update:auto', (_e, enabled) => updater.setAuto(enabled))
+ipcMain.on('update:beta', (_e, enabled) => updater.setBeta(enabled))
 
 // ── App ──────────────────────────────────────────────────────────────────────────────────────
 

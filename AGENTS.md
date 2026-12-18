@@ -39,6 +39,13 @@ features and build commands.
 - Updater: GitHub Releases of Deli5150/notes; asset names must match `desktop/updater.cjs`
   (`Notes-<v>-mac.zip`, `Notes-Setup-<v>.exe`). The sheet is `src/ui/UpdateSheet.tsx` (same design
   as the user's other apps).
+- Betas (user's request, 2026-12-18): versions like `1.0.10-beta.1`; `npm run release` publishes
+  them as GitHub pre-releases ("Delta Notes 1.0.10 Beta 1", never "latest"). Settings → Updates →
+  Beta versions (`settings.betaUpdates`, per device; desktop main gets it via `updater.setBeta`)
+  checks `/releases` and takes the newest including pre-releases; off = `/releases/latest`.
+  Ordering: 1.0.9 < 1.0.10-beta.1 < 1.0.10-beta.2 < 1.0.10 (`compareVersions`, release.ts and
+  updater.cjs). Android versionCode = (maj·10000+min·100+patch)·100 + (beta N, or 99 for a release),
+  build.gradle. Copies older than the toggle never see betas: the first beta is installed by hand.
 - Look (user's request, 2026-11-21: "don't make it look like Apple Notes"): Arc-browser style. One
   sidebar (`src/ui/Sidebar.tsx`): search, folders as pinned tiles with an icon (Lucide, emoji, or
   a brand logo from Simple Icons — `brand:<slug>` with its path kept in `folder.logo`, the set

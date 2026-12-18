@@ -9,7 +9,7 @@ import { exportAllMarkdown, exportBackup } from '../lib/export'
 import { sendFeedback, type FeedbackKind } from '../lib/feedback'
 import { googleAvailable } from '../lib/google'
 import { changePassword, lockNow, resetPassword, useLock } from '../lib/lock'
-import { RELEASES_PAGE, REPO_URL } from '../lib/release'
+import { RELEASES_PAGE, REPO_URL, versionLabel } from '../lib/release'
 import { desktop, isAndroid, isMac, openExternal, secrets } from '../lib/storage'
 import { listDate } from '../lib/dates'
 import { hasImageKey, IMAGE_MODELS, NEW_KEY_URL, saveImageKey } from '../lib/imagegen'
@@ -785,13 +785,14 @@ function ExportPage() {
 function UpdatesPage() {
   const u = useUpdate()
   const checkUpdatesOn = useStore((s) => s.settings.checkUpdates)
+  const betaOn = useStore((s) => s.settings.betaUpdates)
   return (
     <>
       <Group>
-        <Row label="Notes" sub={`Version ${VERSION}`}>
+        <Row label="Notes" sub={`Version ${versionLabel(VERSION)}`}>
           {u.state === 'available' ? (
             <button className="btn btn-primary" onClick={() => void downloadUpdate()}>
-              {u.inApp ? `Download ${u.version}` : 'Get the Update'}
+              {u.inApp ? `Download ${versionLabel(u.version ?? '')}` : 'Get the Update'}
             </button>
           ) : u.state === 'downloading' ? (
             <span className="set-sub">Downloading… {Math.round((u.progress ?? 0) * 100)}%</span>
@@ -814,11 +815,21 @@ function UpdatesPage() {
             }}
           />
         </Row>
+        <Row label="Beta versions" sub="Get new features early, before they’re in a full release. Betas can have rough edges.">
+          <Toggle
+            on={betaOn}
+            onChange={(v) => {
+              set({ betaUpdates: v })
+              desktop?.updater.setBeta(v)
+              void checkForUpdates(true)
+            }}
+          />
+        </Row>
       </Group>
-      {u.state === 'latest' && <div className="set-note">Notes is up to date.</div>}
+      {u.state === 'latest' && <div className="set-note">{betaOn ? 'Notes is up to date, betas included.' : 'Notes is up to date.'}</div>}
       {u.error && <div className="set-error">{u.error}</div>}
       {u.state === 'available' && u.notes && (
-        <Group title={`What’s new in ${u.version}`}>
+        <Group title={`What’s new in ${versionLabel(u.version ?? '')}`}>
           <div className="release-notes">{u.notes}</div>
         </Group>
       )}

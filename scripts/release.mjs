@@ -2,6 +2,10 @@
 // notes from that version's CHANGELOG.md section. The in-app updaters (desktop/updater.cjs,
 // src/lib/updater.ts) read these releases, so the file names matter.
 //
+// A version like 1.0.10-beta.1 is published as a pre-release ("Delta Notes 1.0.10 Beta 1"): only
+// installs with Settings → Updates → Beta versions on are offered it, and it never becomes the
+// repo's "latest" release.
+//
 // Build first (see README → Building), then: npm run release
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
@@ -38,5 +42,8 @@ const notes = (next > 0 ? rest.slice(0, next) : rest).split('\n').slice(1).join(
 const notesFile = path.join(os.tmpdir(), `notes-${version}-notes.md`)
 fs.writeFileSync(notesFile, notes)
 
-execFileSync('gh', ['release', 'create', `v${version}`, '--title', `Delta Notes ${version}`, '--notes-file', notesFile, ...files], { cwd: root, stdio: 'inherit' })
-console.log(`Published v${version}`)
+const beta = version.includes('-')
+const label = version.replace(/-beta\.?(\d+)?$/i, (_m, n) => ` Beta${n ? ` ${n}` : ''}`)
+const channel = beta ? ['--prerelease', '--latest=false'] : ['--latest']
+execFileSync('gh', ['release', 'create', `v${version}`, '--title', `Delta Notes ${label}`, ...channel, '--notes-file', notesFile, ...files], { cwd: root, stdio: 'inherit' })
+console.log(`Published v${version}${beta ? ' (beta)' : ''}`)

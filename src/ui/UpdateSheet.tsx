@@ -5,6 +5,7 @@ import { marked } from 'marked'
 import { isAndroid } from '../lib/storage'
 import { useUi } from '../lib/ui'
 import { downloadUpdate, installUpdate, useUpdate } from '../lib/updater'
+import { versionLabel } from '../lib/release'
 
 // The "Update available" sheet (the same design as the user's other apps: app icon, NEW RELEASE,
 // old → new, Release Notes, Update, Later / Skip this version). It opens by itself when an
@@ -51,7 +52,7 @@ export function UpdateSheet() {
             <button className="tb-btn" onClick={() => useUpdateSheet.setState({ notes: false })} title="Back">
               <ChevronLeft size={18} />
             </button>
-            <div className="update-notes-title">What’s New in Delta Notes {u.version}</div>
+            <div className="update-notes-title">What’s New in Delta Notes {versionLabel(u.version)}</div>
           </div>
           <div className="update-notes release-notes" dangerouslySetInnerHTML={{ __html: marked.parse(u.notes || 'No release notes.', { async: false }) as string }} />
         </>
@@ -59,11 +60,11 @@ export function UpdateSheet() {
         <>
           <div className="update-handle" />
           <img className="update-icon" src="./icon.png" alt="" />
-          <div className="update-pill">NEW RELEASE</div>
-          <div className="update-title">Update available</div>
-          <div className="update-sub">See what’s new and get the latest version of Delta Notes.</div>
+          <div className="update-pill">{u.beta ? 'BETA' : 'NEW RELEASE'}</div>
+          <div className="update-title">{u.beta ? 'Beta available' : 'Update available'}</div>
+          <div className="update-sub">{u.beta ? 'Try what’s coming next in Delta Notes, before the full release.' : 'See what’s new and get the latest version of Delta Notes.'}</div>
           <div className="update-versions">
-            {u.current} → <strong>{u.version}</strong>
+            {versionLabel(u.current)} → <strong>{versionLabel(u.version)}</strong>
           </div>
           <button className="update-notes-link" onClick={() => useUpdateSheet.setState({ notes: true })}>
             Release Notes <ChevronRight size={14} />

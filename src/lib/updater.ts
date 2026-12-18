@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { App as CapApp } from '@capacitor/app'
 import { VERSION } from '../version'
 import { androidUpdater } from './android'
-import { LATEST_RELEASE_API, newerRelease, RELEASES_PAGE, type GitHubRelease, type ReleaseInfo, type UpdateStatus } from './release'
+import { LATEST_RELEASE_API, newerRelease, pickRelease, RELEASES_API, RELEASES_PAGE, type GitHubRelease, type ReleaseInfo, type UpdateStatus } from './release'
 import { desktop, isAndroid, openExternal } from './storage'
 import { useStore } from './store'
 
@@ -14,7 +14,7 @@ import { useStore } from './store'
 
 export const useUpdate = create<UpdateStatus>(() => ({ current: VERSION, state: 'idle', inApp: Boolean(desktop) || isAndroid }))
 
-const APK = /^Notes-\d+\.\d+\.\d+\.apk$/
+const APK = /^Notes-\d+\.\d+\.\d+(?:-[\w.]+)?\.apk$/
 const CHECK_EVERY_MS = 6 * 60 * 60_000
 let release: ReleaseInfo | null = null
 let downloaded: string | null = null
@@ -26,14 +26,18 @@ async function checkAndroid(quiet: boolean): Promise<void> {
   if (['checking', 'downloading', 'installing'].includes(useUpdate.getState().state)) return
   set({ state: 'checking', error: undefined })
   try {
-    const res = await fetch(LATEST_RELEASE_API, { headers: { Accept: 'application/vnd.github+json' } })
+    // Betas on: every release (pre-releases too), newest first; otherwise the latest stable one.
+    const beta = useStore.getState().settings.betaUpdates
+    const res = await fetch(beta ? RELEASES_API : LATEST_RELEASE_API, { headers: { Accept: 'application/vnd.github+json' } })
     if (res.status === 404) return set({ state: 'latest', lastCheck: Date.now() })
     if (!res.ok) throw new Error(`GitHub answered ${res.status}`)
-    const found = newerRelease((await res.json()) as GitHubRelease, VERSION, APK)
-    if (!found) return set({ state: 'latest', version: undefined, lastCheck: Date.now() })
+    const json = (await res.json()) as GitHubRelease | GitHubRelease[]
+    const latest = Array.isArray(json) ? pickRelease(json, beta) : json
+    const found = latest && newerRelease(latest, VERSION, APK, beta)
+    if (!found) return set({ state: 'latest', version: undefined, beta: undefined, lastCheck: Date.now() })
     if (found.version !== release?.version) downloaded = null
     release = found
-    set({ state: downloaded ? 'ready' : 'available', version: found.version, notes: found.notes, page: found.page, inApp: Boolean(found.asset), lastCheck: Date.now() })
+    set({ state: downloaded ? 'ready' : 'available', version: found.version, beta: found.beta, notes: found.notes, page: found.page, inApp: Boolean(found.asset), lastCheck: Date.now() })
   } catch (e) {
     if (quiet) set({ state: release ? 'available' : 'idle' })
     else set({ state: 'error', error: `Couldn’t check for updates: ${(e as Error).message}` })

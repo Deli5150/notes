@@ -2,7 +2,11 @@ apply plugin: 'com.android.application'
 
 // The version comes from the root package.json, like the desktop app's.
 def notesVersion = new groovy.json.JsonSlurper().parse(file('../../package.json')).version
-def notesCode = notesVersion.tokenize('.').collect { it as int }.with { it[0] * 10000 + it[1] * 100 + it[2] }
+// versionCode: 1.2.3 → 1020399, 1.2.3-beta.4 → 1020304 (a beta comes before its release, so
+// Android installs the release over it). Older builds used 10203, below all of these.
+def notesParts = notesVersion.split('-', 2)
+def notesBeta = notesParts.length > 1 ? ((notesParts[1] =~ /(\d+)$/) ? (notesParts[1] =~ /(\d+)$/)[0][1] as int : 1) : 99
+def notesCode = notesParts[0].tokenize('.').collect { it as int }.with { (it[0] * 10000 + it[1] * 100 + it[2]) * 100 + notesBeta }
 
 android {
     namespace = "app.notes.android"

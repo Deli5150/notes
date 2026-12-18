@@ -158,6 +158,8 @@ export interface Settings {
   /** Show #tags highlighted and in the sidebar. */
   tags: boolean
   checkUpdates: boolean
+  /** Offer beta versions (GitHub pre-releases) too. Per device. */
+  betaUpdates: boolean
   translucent: boolean
   quickNoteShortcut: boolean
   /** Keyboard shortcuts changed in Settings → Shortcuts: { command id: keys }, "" for none. */

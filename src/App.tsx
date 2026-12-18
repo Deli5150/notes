@@ -136,6 +136,7 @@ export default function App() {
     startSync()
     const s = useStore.getState().settings
     desktop?.updater.setAuto(s.checkUpdates)
+    desktop?.updater.setBeta(s.betaUpdates)
     desktop?.setQuickNoteShortcut(s.quickNoteShortcut)
     desktop?.setSpellcheck(s.spellcheck)
     void applyShortcuts()

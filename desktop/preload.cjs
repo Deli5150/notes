@@ -104,6 +104,7 @@ contextBridge.exposeInMainWorld('notesApp', {
     download: () => ipcRenderer.invoke('update:download'),
     install: () => ipcRenderer.invoke('update:install'),
     setAuto: (enabled) => ipcRenderer.send('update:auto', enabled),
+    setBeta: (enabled) => ipcRenderer.send('update:beta', enabled),
     onChange: (cb) => {
       const listener = (_e, status) => cb(status)
       ipcRenderer.on('update:status', listener)

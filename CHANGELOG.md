@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.0.9] - 2026-12-18
+
+- Beta versions: turn them on in Settings → Updates to get new features early, before they’re in a full release. Betas are marked as such in the update sheet and can have rough edges
+- Android: version numbers now leave room for betas, so a full release always installs over its betas
+
 ## [1.0.8] - 2026-12-12
 
 - Recordings happen right in the note: Record Audio shows a recording box with live audio waves, a timer, pause, stop and discard, and it keeps recording if you open another note

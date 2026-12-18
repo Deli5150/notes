@@ -18,12 +18,13 @@ const run = promisify(execFile)
 const REPO = 'Deli5150/notes'
 const LATEST = `https://api.github.com/repos/${REPO}/releases/latest`
 const RELEASES_PAGE = `https://github.com/${REPO}/releases/latest`
+const ALL = `https://api.github.com/repos/${REPO}/releases?per_page=20`
 const CHECK_EVERY_MS = 6 * 60 * 60_000
 
 const PATTERNS = {
-  'mac-app': /^Notes-[\d.]+-mac\.zip$/,
-  'win-nsis': /^Notes-Setup-[\d.]+\.exe$/,
-  appimage: /^Notes-[\d.]+-x86_64\.AppImage$/
+  'mac-app': /^Notes-\d+\.\d+\.\d+(?:-[\w.]+)?-mac\.zip$/,
+  'win-nsis': /^Notes-Setup-\d+\.\d+\.\d+(?:-[\w.]+)?\.exe$/,
+  appimage: /^Notes-\d+\.\d+\.\d+(?:-[\w.]+)?-x86_64\.AppImage$/
 }
 
 const macBundle = () => path.resolve(process.execPath, '../../..')
@@ -45,13 +46,31 @@ let downloaded = null
 let notify = () => {}
 let auto = true
 
-const parts = (v) => v.replace(/^v/i, '').split('-')[0].split('.').map((n) => Number.parseInt(n, 10) || 0)
+let beta = false
+
+// Versions are 1.2.3, or 1.2.3-beta.4 for betas: a beta comes before its release and after the
+// one before it (same as src/lib/release.ts).
+function parse(v) {
+  const [main, ...rest] = String(v).trim().replace(/^v/i, '').split('-')
+  const pre = rest.length ? rest.join('-').split('.').map((p) => (/^\d+$/.test(p) ? Number(p) : p)) : null
+  return { nums: main.split('.').map((n) => Number.parseInt(n, 10) || 0), pre }
+}
 function compareVersions(a, b) {
-  const x = parts(a)
-  const y = parts(b)
-  for (let i = 0; i < Math.max(x.length, y.length); i++) {
-    const d = (x[i] ?? 0) - (y[i] ?? 0)
+  const x = parse(a)
+  const y = parse(b)
+  for (let i = 0; i < Math.max(x.nums.length, y.nums.length); i++) {
+    const d = (x.nums[i] ?? 0) - (y.nums[i] ?? 0)
     if (d) return d
+  }
+  if (!x.pre || !y.pre) return x.pre ? -1 : y.pre ? 1 : 0
+  for (let i = 0; i < Math.max(x.pre.length, y.pre.length); i++) {
+    const p = x.pre[i]
+    const q = y.pre[i]
+    if (p === undefined) return -1
+    if (q === undefined) return 1
+    if (p === q) continue
+    if (typeof p === 'number' && typeof q === 'number') return p - q
+    return String(p) < String(q) ? -1 : 1
   }
   return 0
 }
@@ -65,14 +84,18 @@ async function checkForUpdates(quiet = false) {
   if (['checking', 'downloading', 'ready', 'installing'].includes(status.state)) return
   set({ state: 'checking', error: undefined })
   try {
-    const res = await fetch(process.env.NOTES_RELEASE_API || LATEST, { headers: { Accept: 'application/vnd.github+json', 'User-Agent': `Notes/${version}` } })
+    // Betas on: every release (pre-releases too), and the newest one; otherwise the latest stable one.
+    const res = await fetch(process.env.NOTES_RELEASE_API || (beta ? ALL : LATEST), { headers: { Accept: 'application/vnd.github+json', 'User-Agent': `Notes/${version}` } })
     if (res.status === 404) return set({ state: 'latest', lastCheck: Date.now() })
     if (!res.ok) throw new Error(`GitHub answered ${res.status}`)
-    const r = await res.json()
-    const v = String(r.tag_name).replace(/^v/i, '')
-    if (r.draft || r.prerelease || compareVersions(v, version) <= 0) {
+    const json = await res.json()
+    const r = Array.isArray(json)
+      ? json.filter((x) => !x.draft && (beta || !x.prerelease)).sort((a, b) => compareVersions(b.tag_name, a.tag_name))[0]
+      : json
+    const v = r ? String(r.tag_name).replace(/^v/i, '') : ''
+    if (!r || r.draft || (r.prerelease && !beta) || compareVersions(v, version) <= 0) {
       release = null
-      return set({ state: 'latest', version: undefined, lastCheck: Date.now() })
+      return set({ state: 'latest', version: undefined, beta: undefined, lastCheck: Date.now() })
     }
     const pattern = PATTERNS[kind]
     const file = pattern && (r.assets || []).find((a) => pattern.test(a.name))
@@ -82,7 +105,7 @@ async function checkForUpdates(quiet = false) {
       page: r.html_url,
       asset: file && { name: file.name, url: file.browser_download_url, size: file.size, sha256: file.digest?.startsWith('sha256:') ? file.digest.slice(7) : undefined }
     }
-    set({ state: 'available', version: v, notes: release.notes, page: release.page, inApp: Boolean(release.asset), lastCheck: Date.now() })
+    set({ state: 'available', version: v, beta: Boolean(r.prerelease) || v.includes('-'), notes: release.notes, page: release.page, inApp: Boolean(release.asset), lastCheck: Date.now() })
   } catch (e) {
     if (quiet) set({ state: release ? 'available' : 'idle' })
     else set({ state: 'error', error: `Couldn't check for updates: ${e.message}` })
@@ -211,5 +234,6 @@ module.exports = {
   downloadUpdate,
   installUpdate,
   updateStatus: () => status,
-  setAuto: (v) => (auto = Boolean(v))
+  setAuto: (v) => (auto = Boolean(v)),
+  setBeta: (v) => (beta = Boolean(v))
 }
