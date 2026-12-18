@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.0.10-beta.2] - 2026-12-18
+
+- Google Tasks: Connected Services and Settings → Tasks share one Google sign-in, so you only go through Google's sign-in screens once per device
+
 ## [1.0.10-beta.1] - 2026-12-18
 
 - Tasks: a new Notes | Tasks switch at the top of the sidebar. Tasks shows all your tasks in the sidebar and a month calendar with each day's tasks, plus reminders at the time you pick (repeating daily, on weekdays, weekly, monthly or yearly)

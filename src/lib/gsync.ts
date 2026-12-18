@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { androidTaskSync } from './android'
 import { planTasks, fromGoogle, toGoogle, type GTask } from './gsyncPlan'
 import { fakeService } from './services/net'
-import { desktop, isAndroid, type FetchInit } from './storage'
+import { desktop, isAndroid, secrets, type FetchInit } from './storage'
 import { useStore } from './store'
 import { uid } from './defaults'
 import type { Task } from './types'
@@ -10,7 +10,7 @@ import type { Task } from './types'
 // Tasks ↔ Google Tasks (Settings → Tasks), so they're in the Google Tasks app and Google Calendar
 // too. What to do is worked out in gsyncPlan.ts; this signs in, talks to Google and applies the
 // answers. Each device with it on signs in on its own (desktop/google.cjs `taskSync`, Android
-// `androidTaskSync`); the list id and the links on tasks are synced with everything else, so
+// `androidTaskSync`; Connected Services' Google Tasks folders share that sign-in); the list id and the links on tasks are synced with everything else, so
 // devices share them.
 // Runs a few seconds after tasks change, every 5 minutes, and when Notes comes to the front.
 
@@ -73,6 +73,7 @@ export function googleTasksSignedIn(): boolean {
 export async function connectGoogle(): Promise<void> {
   let email: string | undefined
   if (fakeService()) email = 'you@example.com'
+  else if (googleTasksSignedIn()) email = undefined // already signed in through Connected Services: just look up the email
   else if (desktop) email = await desktop.google.taskSync.signIn()
   else if (isAndroid) await androidTaskSync.signIn()
   else throw new Error('Google Tasks needs the Notes app.')
@@ -87,8 +88,10 @@ export async function connectGoogle(): Promise<void> {
 }
 
 export async function disconnectGoogle(): Promise<void> {
-  if (desktop) await desktop.google.taskSync.signOut()
-  else if (isAndroid) await androidTaskSync.signOut()
+  // Connected Services' Google Tasks folders share this sign-in: keep it while they're connected.
+  const shared = (await secrets.get('gtasks-token').catch(() => null)) === 'google'
+  if (!shared && desktop) await desktop.google.taskSync.signOut()
+  else if (!shared && isAndroid) await androidTaskSync.signOut()
   useStore.getState().setSettings({ googleTasks: false, googleTasksAccount: undefined })
 }
 

@@ -169,7 +169,7 @@ features and build commands.
 - Google Tasks (2026-12-18, Settings → Tasks; Google Calendar shows Google Tasks itself, so the
   user dropped a separate Calendar sync): src/lib/gsyncPlan.ts decides (pure,
   tests/gsync.test.ts), src/lib/gsync.ts runs it (4 s after task changes, every 5 min, on focus).
-  Own sign-in per device (google.cjs `taskSync`, Android `androidTaskSync`; scope `tasks`). Both
+  Own sign-in per device (google.cjs `taskSync`, Android `androidTaskSync`; scope `tasks`), shared with Connected Services' Google Tasks folders (services/gtasks.ts uses it when signed in, and signs in with it; signing out of either keeps it while the other uses it). Both
   ways with a "Delta Notes" list (`settings.googleTasksList`, synced): `task.google` {id, at}, the
   side changed since `at` wins; Google keeps title/notes/day/done only. Deleting a linked task lists
   its Google id in `settings.googleGone` (synced) until a device deletes it there. Test with

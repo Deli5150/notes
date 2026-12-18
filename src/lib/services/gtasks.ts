@@ -1,20 +1,25 @@
 import { toNoteHtml } from '../../import/common'
-import { androidTasks } from '../android'
+import { androidTasks, androidTaskSync } from '../android'
+import { googleTasksSignedIn } from '../gsync'
 import { desktop, isAndroid } from '../storage'
+import { useStore } from '../store'
 import { LOGOS } from './logos'
 import { check, fakeService, json, ServiceError, type ServiceResponse } from './net'
 import { PAGES, type Credentials, type FeedItem, type Service } from './types'
 
-// Google Tasks (read-only): one task list, or all of them. Signs in with Google on its own, apart
-// from Sync (desktop/google.cjs `tasks`; Android's session in src/lib/android.ts).
+// Google Tasks (read-only): one task list, or all of them. Shares one Google sign-in with Tasks'
+// sync (Settings → Tasks; desktop/google.cjs `taskSync`, Android `androidTaskSync`), so Google's
+// consent screen comes up once per device. Older read-only sign-ins (`tasks` / `androidTasks`)
+// still work until then.
 
 const API = 'https://tasks.googleapis.com/tasks/v1'
 
 async function call(url: string): Promise<ServiceResponse> {
   const fake = fakeService()
   if (fake) return fake(url, {})
-  if (desktop) return { ...(await desktop.google.tasks.fetch(url)), link: '' }
-  if (isAndroid) return { ...(await androidTasks.fetch(url)), link: '' }
+  const shared = googleTasksSignedIn()
+  if (desktop) return { ...(await (shared ? desktop.google.taskSync : desktop.google.tasks).fetch(url)), link: '' }
+  if (isAndroid) return { ...(await (shared ? androidTaskSync : androidTasks).fetch(url)), link: '' }
   throw new ServiceError('Google Tasks needs the Notes app.')
 }
 
@@ -24,16 +29,24 @@ const get = async <T>(url: string): Promise<T> => {
   return json<T>(res)
 }
 
+/** Signs in with the shared Google Tasks sign-in, or does nothing if this device already has it. */
 export async function googleTasksSignIn(): Promise<void> {
-  if (fakeService()) return
-  if (desktop) return void (await desktop.google.tasks.signIn())
-  if (isAndroid) return androidTasks.signIn()
+  if (fakeService() || googleTasksSignedIn()) return
+  if (desktop) return void (await desktop.google.taskSync.signIn())
+  if (isAndroid) return androidTaskSync.signIn()
   throw new ServiceError('Google Tasks needs the Notes app.')
 }
 
+/** Drops an older read-only sign-in, and the shared one unless Tasks still syncs with it. */
 export async function googleTasksSignOut(): Promise<void> {
-  if (desktop) return desktop.google.tasks.signOut()
-  if (isAndroid) return androidTasks.signOut()
+  const keep = useStore.getState().settings.googleTasks
+  if (desktop) {
+    await desktop.google.tasks.signOut().catch(() => {})
+    if (!keep) await desktop.google.taskSync.signOut()
+  } else if (isAndroid) {
+    if (androidTasks.signedIn()) await androidTasks.signOut().catch(() => {})
+    if (!keep) await androidTaskSync.signOut()
+  }
 }
 
 interface Task {
