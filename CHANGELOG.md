@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.0.10-beta.3] - 2026-12-18
+
+- Google Tasks is switched off for now (Settings → Tasks and Connected Services) while Google reviews Notes' sign-in, so you won't see Google's "unverified app" warning. Your tasks, reminders and board are unchanged; it'll be back in a later version
+
 ## [1.0.10-beta.2] - 2026-12-18
 
 - Google Tasks: Connected Services and Settings → Tasks share one Google sign-in, so you only go through Google's sign-in screens once per device

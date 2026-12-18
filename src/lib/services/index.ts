@@ -1,3 +1,4 @@
+import { GOOGLE_TASKS } from '../flags'
 import type { ServiceId } from '../types'
 import { github } from './github'
 import { gtasks } from './gtasks'
@@ -8,6 +9,9 @@ import type { Service } from './types'
 
 // The connected services, in the order Settings shows them.
 
-export const SERVICES: Service[] = [github, todoist, linear, jira, gtasks]
+const ALL: Service[] = [github, todoist, linear, jira, gtasks]
 
-export const serviceById = (id: ServiceId): Service => SERVICES.find((s) => s.id === id) ?? github
+/** The ones offered (Google Tasks is off for now, flags.ts). */
+export const SERVICES: Service[] = ALL.filter((s) => GOOGLE_TASKS || s.id !== 'gtasks')
+
+export const serviceById = (id: ServiceId): Service => ALL.find((s) => s.id === id) ?? github

@@ -166,7 +166,7 @@ features and build commands.
   command with the day; Settings → Tasks → Send a Test (`reminders:test`). Android schedules them
   with @capacitor/local-notifications as exact alarms (USE_EXACT_ALARM in the manifest, else the
   plugin opens the Alarms & reminders settings on every schedule).
-- Google Tasks (2026-12-18, Settings → Tasks; Google Calendar shows Google Tasks itself, so the
+- Google Tasks (2026-12-18; switched OFF for now by `GOOGLE_TASKS` in src/lib/flags.ts, user's request, until Google verifies the `tasks` scope: hides it in Settings → Tasks and Connected Services and stops its sync; the code stays. Settings → Tasks; Google Calendar shows Google Tasks itself, so the
   user dropped a separate Calendar sync): src/lib/gsyncPlan.ts decides (pure,
   tests/gsync.test.ts), src/lib/gsync.ts runs it (4 s after task changes, every 5 min, on focus).
   Own sign-in per device (google.cjs `taskSync`, Android `androidTaskSync`; scope `tasks`), shared with Connected Services' Google Tasks folders (services/gtasks.ts uses it when signed in, and signs in with it; signing out of either keeps it while the other uses it). Both

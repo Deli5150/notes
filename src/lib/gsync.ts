@@ -5,6 +5,7 @@ import { fakeService } from './services/net'
 import { desktop, isAndroid, secrets, type FetchInit } from './storage'
 import { useStore } from './store'
 import { uid } from './defaults'
+import { GOOGLE_TASKS } from './flags'
 import type { Task } from './types'
 
 // Tasks ↔ Google Tasks (Settings → Tasks), so they're in the Google Tasks app and Google Calendar
@@ -194,7 +195,7 @@ export function syncGoogleTasks(): Promise<void> {
   }
   running = (async () => {
     const s = useStore.getState().settings
-    if (!s.googleTasks || !googleTasksSignedIn()) return
+    if (!GOOGLE_TASKS || !s.googleTasks || !googleTasksSignedIn()) return
     useGoogleTasks.setState({ busy: true })
     const error = await syncTasks().then(
       () => undefined,
@@ -218,7 +219,7 @@ let timer: ReturnType<typeof setTimeout> | null = null
 
 /** Keeps Google up to date in the background (call once the store has loaded). */
 export function startGoogleTasks(): void {
-  if (started) return
+  if (started || !GOOGLE_TASKS) return
   started = true
   const soon = (ms: number) => {
     if (timer) clearTimeout(timer)

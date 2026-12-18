@@ -14,6 +14,7 @@ import { desktop, isAndroid, isMac, openExternal, secrets } from '../lib/storage
 import { listDate } from '../lib/dates'
 import { hasImageKey, IMAGE_MODELS, NEW_KEY_URL, saveImageKey } from '../lib/imagegen'
 import { connectService, createFeedFolder, disconnectService, feedLabel, refreshFeed, targetOptions, useServices } from '../lib/feeds'
+import { GOOGLE_TASKS } from '../lib/flags'
 import { SERVICES, serviceById } from '../lib/services'
 import type { Service } from '../lib/services/types'
 import { useStore } from '../lib/store'
@@ -666,59 +667,63 @@ function TasksPage() {
   }
   return (
     <>
-      <div className="set-hero">
-        <CalendarCheck size={34} strokeWidth={1.4} />
-        <div>
-          <div className="set-hero-title">Google Tasks</div>
-          <div className="set-sub">Keep your tasks in Google Tasks too, so they show up in Google Calendar and the Google Tasks app. Notes keeps them in a “Delta Notes” list of its own.</div>
-        </div>
-      </div>
-      <Group>
-        {signedIn ? (
-          <Row label="Signed in" sub={s.account}>
-            <button
-              className="btn"
-              onClick={async () => {
-                if (await confirm({ title: 'Sign out of Google?', message: 'Your tasks stay here and in Google; they just stop being kept in step on this device.', ok: 'Sign Out' })) await disconnectGoogle()
-              }}
-            >
-              Sign Out
-            </button>
-          </Row>
-        ) : (
-          <Row label="Google account" sub={available ? 'Sign in on each device you want to keep Google up to date from.' : 'This copy of Notes wasn’t built with a Google client, so it can’t sign in.'}>
-            <button
-              className="btn btn-primary"
-              disabled={!available || working}
-              onClick={async () => {
-                setWorking(true)
-                setSignError('')
-                try {
-                  await connectGoogle()
-                  turn({ googleTasks: true })
-                } catch (e) {
-                  setSignError((e as Error).message)
-                } finally {
-                  setWorking(false)
-                }
-              }}
-            >
-              {working ? 'Waiting for Google…' : 'Sign in with Google'}
-            </button>
-          </Row>
-        )}
-        <Row label="Keep tasks in Google Tasks" sub="Both ways: tick, edit or add one in Google Calendar or Google Tasks and it changes here too. Google keeps only the day, so times, priorities, labels and columns stay in Notes.">
-          <Toggle on={signedIn && s.tasks} onChange={(v) => signedIn && turn({ googleTasks: v })} />
-        </Row>
-        {signedIn && s.tasks && (
-          <Row label="Last synced" sub={busy ? 'Syncing…' : lastRun ? new Date(lastRun).toLocaleString() : 'Not yet'}>
-            <button className="btn" disabled={busy} onClick={() => void syncGoogleTasks()}>
-              Sync Now
-            </button>
-          </Row>
-        )}
-      </Group>
-      {(signError || (signedIn && error)) && <div className="set-error">{signError || error}</div>}
+      {GOOGLE_TASKS && (
+        <>
+          <div className="set-hero">
+            <CalendarCheck size={34} strokeWidth={1.4} />
+            <div>
+              <div className="set-hero-title">Google Tasks</div>
+              <div className="set-sub">Keep your tasks in Google Tasks too, so they show up in Google Calendar and the Google Tasks app. Notes keeps them in a “Delta Notes” list of its own.</div>
+            </div>
+          </div>
+          <Group>
+            {signedIn ? (
+              <Row label="Signed in" sub={s.account}>
+                <button
+                  className="btn"
+                  onClick={async () => {
+                    if (await confirm({ title: 'Sign out of Google?', message: 'Your tasks stay here and in Google; they just stop being kept in step on this device.', ok: 'Sign Out' })) await disconnectGoogle()
+                  }}
+                >
+                  Sign Out
+                </button>
+              </Row>
+            ) : (
+              <Row label="Google account" sub={available ? 'Sign in on each device you want to keep Google up to date from.' : 'This copy of Notes wasn’t built with a Google client, so it can’t sign in.'}>
+                <button
+                  className="btn btn-primary"
+                  disabled={!available || working}
+                  onClick={async () => {
+                    setWorking(true)
+                    setSignError('')
+                    try {
+                      await connectGoogle()
+                      turn({ googleTasks: true })
+                    } catch (e) {
+                      setSignError((e as Error).message)
+                    } finally {
+                      setWorking(false)
+                    }
+                  }}
+                >
+                  {working ? 'Waiting for Google…' : 'Sign in with Google'}
+                </button>
+              </Row>
+            )}
+            <Row label="Keep tasks in Google Tasks" sub="Both ways: tick, edit or add one in Google Calendar or Google Tasks and it changes here too. Google keeps only the day, so times, priorities, labels and columns stay in Notes.">
+              <Toggle on={signedIn && s.tasks} onChange={(v) => signedIn && turn({ googleTasks: v })} />
+            </Row>
+            {signedIn && s.tasks && (
+              <Row label="Last synced" sub={busy ? 'Syncing…' : lastRun ? new Date(lastRun).toLocaleString() : 'Not yet'}>
+                <button className="btn" disabled={busy} onClick={() => void syncGoogleTasks()}>
+                  Sync Now
+                </button>
+              </Row>
+            )}
+          </Group>
+          {(signError || (signedIn && error)) && <div className="set-error">{signError || error}</div>}
+        </>
+      )}
       <Group title="Reminders">
         <Row label="Remind me at a task’s time" sub={isAndroid ? 'A task with a day and a time sends a notification then, even with Notes closed.' : 'A task with a day and a time sends a notification then, while Notes is running (on a Mac, with its window closed too).'}>
           <button className="btn" onClick={() => void testReminder()}>
@@ -726,7 +731,7 @@ function TasksPage() {
           </button>
         </Row>
       </Group>
-      {working && !isAndroid && <div className="set-note">Finish signing in in your browser, then come back here.</div>}
+      {GOOGLE_TASKS && working && !isAndroid && <div className="set-note">Finish signing in in your browser, then come back here.</div>}
     </>
   )
 }
@@ -1021,7 +1026,7 @@ function ServicesPage() {
           <div className="set-sub">Smart Folders that fill themselves from other apps. Each item becomes a note you can read and search, with its status when it’s a task, and the folder keeps up as things change there.</div>
         </div>
       </div>
-      <Group title="Services" footer="Each device keeps its sign-ins encrypted where the system allows. With Sync with Google on, they also go to your other devices through Notes’ private folder in your Google Drive (kept apart from your notes, never in exports or backups), and disconnecting signs the others out too. Google Tasks signs in on each device. Notes only reads from these services.">
+      <Group title="Services" footer={`Each device keeps its sign-ins encrypted where the system allows. With Sync with Google on, they also go to your other devices through Notes’ private folder in your Google Drive (kept apart from your notes, never in exports or backups), and disconnecting signs the others out too.${GOOGLE_TASKS ? ' Google Tasks signs in on each device.' : ''} Notes only reads from these services.`}>
         {SERVICES.map((s) => (
           <ServiceRow key={s.id} service={s} />
         ))}

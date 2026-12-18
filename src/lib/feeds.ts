@@ -218,6 +218,7 @@ export async function refreshFeed(folderId: string): Promise<void> {
   const folder = useStore.getState().folders.find((f) => f.id === folderId)
   if (!folder?.feed || useServices.getState().busy.includes(folderId)) return
   const service = serviceById(folder.feed.provider)
+  if (!SERVICES.includes(service)) return // switched off for now (flags.ts)
   const cred = await credentials(service.id)
   if (!cred) return patchFeed(folderId, { error: `Connect ${service.name} in Settings → Connected Services to refresh this folder.` })
   useServices.setState((s) => ({ busy: [...s.busy, folderId] }))
