@@ -2,6 +2,7 @@ import { Bell, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Repe
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { addDays, dayLabel, monthGrid, parseDay, REPEATS, timeLabel, today, WEEK_START } from '../lib/tasks'
+import { usePhone } from '../lib/phone'
 import type { TaskRepeat } from '../lib/types'
 
 // Notes' own day and time pickers, used everywhere instead of the system's (square, and they
@@ -9,19 +10,55 @@ import type { TaskRepeat } from '../lib/types'
 // the usual times and a custom one (TimeMenu). DateField / TimeField are the buttons that open them;
 // SelectField (and RepeatField) stands in for a system <select>.
 
-/** A dropdown under its button, above everything (a portal, so dialogs don't clip it). */
+/** A dropdown under its button, above everything (a portal, so dialogs don't clip it). On a phone
+ *  it's a card in the middle of what's visible instead, over a dimmed screen: the keyboard is put
+ *  away when it opens, and it stays centred if the keyboard comes back (a custom time). */
 export function Drop({ anchor, onClose, grow, children }: { anchor: HTMLElement; onClose: () => void; grow?: boolean; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
-  const [pos, setPos] = useState<{ left: number; top: number } | null>(null)
+  const phone = usePhone()
+  const [pos, setPos] = useState<{ left: number; top: number; maxHeight?: number } | null>(null)
   useLayoutEffect(() => {
-    const r = anchor.getBoundingClientRect()
-    const w = ref.current!.offsetWidth
-    const h = ref.current!.offsetHeight
-    let top = r.bottom + 6
-    // In the Quick Task window the window grows instead.
-    if (!grow && top + h > innerHeight - 8) top = Math.max(8, r.top - h - 6)
-    setPos({ left: Math.max(8, Math.min(r.left, innerWidth - w - 8)), top })
-  }, [anchor, grow, children])
+    if (phone) {
+      // Put the keyboard away (it was up for the task's title).
+      const active = document.activeElement as HTMLElement | null
+      if (active && (active.isContentEditable || active.tagName === 'INPUT' || active.tagName === 'TEXTAREA')) active.blur()
+    }
+  }, [phone])
+  useLayoutEffect(() => {
+    const place = () => {
+      const el = ref.current
+      if (!el) return
+      const w = el.offsetWidth
+      if (phone) {
+        const vv = window.visualViewport
+        const vTop = vv?.offsetTop ?? 0
+        const vH = vv?.height ?? innerHeight
+        const safe = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safe-area-inset-top')) || 0
+        const minTop = Math.max(vTop, safe) + 12
+        const room = vTop + vH - 12 - minTop
+        const h = Math.min(el.scrollHeight, room)
+        setPos({ left: Math.max(8, (innerWidth - w) / 2), top: Math.max(minTop, vTop + (vH - h) / 2), maxHeight: room })
+        return
+      }
+      const r = anchor.getBoundingClientRect()
+      const h = el.offsetHeight
+      let top = r.bottom + 6
+      // In the Quick Task window the window grows instead.
+      if (!grow && top + h > innerHeight - 8) top = Math.max(8, r.top - h - 6)
+      setPos({ left: Math.max(8, Math.min(r.left, innerWidth - w - 8)), top })
+    }
+    place()
+    if (!phone) return
+    const vv = window.visualViewport
+    vv?.addEventListener('resize', place)
+    vv?.addEventListener('scroll', place)
+    addEventListener('resize', place)
+    return () => {
+      vv?.removeEventListener('resize', place)
+      vv?.removeEventListener('scroll', place)
+      removeEventListener('resize', place)
+    }
+  }, [anchor, grow, children, phone])
   useEffect(() => {
     const down = (e: PointerEvent) => {
       const t = e.target as Node
@@ -42,9 +79,12 @@ export function Drop({ anchor, onClose, grow, children }: { anchor: HTMLElement;
     }
   }, [anchor, onClose])
   return createPortal(
-    <div ref={ref} className="drop" style={pos ?? { visibility: 'hidden', left: 0, top: 0 }}>
-      {children}
-    </div>,
+    <>
+      {phone && <div className="drop-scrim" />}
+      <div ref={ref} className={`drop${phone ? ' is-phone' : ''}`} style={pos ?? { visibility: 'hidden', left: 0, top: 0 }}>
+        {children}
+      </div>
+    </>,
     document.body
   )
 }

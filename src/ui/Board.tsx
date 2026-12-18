@@ -1,5 +1,5 @@
 import { Archive, ArchiveRestore, Bell, CalendarDays, Check, ChevronRight, Copy, Filter, Flag, ListChecks, MoreHorizontal, Plus, Repeat, Search, Tag, Trash2, X } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { allowReminders } from '../lib/reminders'
 import { useStore } from '../lib/store'
 import { boardColumns, colorHex, columnOf, dayLabel, moveTo, PRIORITIES, progress, sortedOrders, TASK_COLORS, timeLabel, today, type BoardSort } from '../lib/tasks'
@@ -537,6 +537,32 @@ export function openCard(id: string): void {
   openDialog((close) => <CardDetails id={id} close={close} />)
 }
 
+/** The card's description: grows with what's in it until the checklist under it reaches the bottom
+ *  of the dialog (which is as tall as the window allows), then scrolls inside. */
+function CardNotes({ value, onChange, items }: { value: string; onChange: (v: string) => void; items: number }) {
+  const ref = useRef<HTMLTextAreaElement>(null)
+  useLayoutEffect(() => {
+    const fit = () => {
+      const el = ref.current
+      const main = el?.closest('.cd-main')
+      const body = el?.closest('.cd-body') as HTMLElement | null
+      if (!el || !main || !body) return
+      el.style.height = ''
+      const min = el.offsetHeight // rows={5}
+      el.style.height = `${Math.max(min, el.scrollHeight + el.offsetHeight - el.clientHeight)}px`
+      // Past the visible part of the dialog? Give back the overflow (never below five rows).
+      const top = body.getBoundingClientRect().top - body.scrollTop
+      const end = main.getBoundingClientRect().bottom - top
+      const visible = body.clientHeight - parseFloat(getComputedStyle(body).paddingBottom)
+      if (end > visible) el.style.height = `${Math.max(min, el.offsetHeight - (end - visible))}px`
+    }
+    fit()
+    addEventListener('resize', fit)
+    return () => removeEventListener('resize', fit)
+  }, [value, items])
+  return <textarea ref={ref} className="field cd-notes" rows={5} placeholder="Add more detail…" value={value} onChange={(e) => onChange(e.target.value)} />
+}
+
 function CardDetails({ id, close }: { id: string; close: () => void }) {
   const task = useStore((s) => s.tasks.find((t) => t.id === id))
   const columns = useStore((s) => s.settings.taskColumns)
@@ -578,7 +604,7 @@ function CardDetails({ id, close }: { id: string; close: () => void }) {
       <div className="cd-body">
         <div className="cd-main">
           <div className="cd-label">Description</div>
-          <textarea className="field cd-notes" rows={5} placeholder="Add more detail…" value={task.notes ?? ''} onChange={(e) => set({ notes: e.target.value || undefined })} />
+          <CardNotes value={task.notes ?? ''} onChange={(v) => set({ notes: v || undefined })} items={checklist.length} />
 
           <div className="cd-label">
             <ListChecks size={14} /> Checklist

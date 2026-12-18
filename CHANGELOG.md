@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.0.10-beta.4] - 2026-12-18
+
+- Phones: the date, reminder, repeat, priority, label and status menus open as a card in the middle of the screen, and the keyboard goes away first, so they're no longer cut off at the top
+- Board: a card's description grows as you write, until its checklist reaches the bottom of the window
+
 ## [1.0.10-beta.3] - 2026-12-18
 
 - Google Tasks is switched off for now (Settings → Tasks and Connected Services) while Google reviews Notes' sign-in, so you won't see Google's "unverified app" warning. Your tasks, reminders and board are unchanged; it'll be back in a later version

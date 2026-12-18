@@ -177,7 +177,7 @@ features and build commands.
 - New Task (2026-12-18): src/ui/QuickTask.tsx `TaskForm` (title, notes, flag; a button with a
   dropdown each for date — round `MiniCalendar`, not the system picker — reminder, repeat,
   priority, labels). Every day/time field in the app uses src/ui/Pickers.tsx (`DateField`,
-  `TimeField`, `Drop`, `DateMenu`, `TimeMenu`), and Status/Repeat use its `SelectField` /
+  `TimeField`, `Drop`, `DateMenu`, `TimeMenu`) (on a phone `Drop` is a card centred in the visible screen over a scrim, and puts the keyboard away), and Status/Repeat use its `SelectField` /
   `RepeatField`; no `<input type="date">` or `<select>` in Tasks (system popups are square and
   can't be styled). `newTask()` opens it as a dialog: the big button at the bottom of
   the sidebar (Sidebar.tsx `NewButton`, New Note in Notes / New Task in Tasks; a phone's
