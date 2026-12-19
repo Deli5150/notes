@@ -33,6 +33,8 @@ interface Dialog {
   /** Clicking outside closes it. */
   dismissable: boolean
   wide?: boolean
+  /** The whole screen (a task on a phone). */
+  full?: boolean
 }
 
 const useOverlays = create<{ menu: MenuState | null; dialogs: Dialog[] }>(() => ({ menu: null, dialogs: [] }))
@@ -51,10 +53,10 @@ export function menuUnder(el: Element, items: MenuItem[], align: 'left' | 'right
 
 export const closeMenu = (): void => useOverlays.setState({ menu: null })
 
-export function openDialog(render: Dialog['render'], opts: { dismissable?: boolean; wide?: boolean } = {}): () => void {
+export function openDialog(render: Dialog['render'], opts: { dismissable?: boolean; wide?: boolean; full?: boolean } = {}): () => void {
   const id = nextId++
   const close = () => useOverlays.setState((s) => ({ dialogs: s.dialogs.filter((d) => d.id !== id) }))
-  useOverlays.setState((s) => ({ dialogs: [...s.dialogs, { id, render, dismissable: opts.dismissable ?? true, wide: opts.wide }] }))
+  useOverlays.setState((s) => ({ dialogs: [...s.dialogs, { id, render, dismissable: opts.dismissable ?? true, wide: opts.wide, full: opts.full }] }))
   return close
 }
 
@@ -273,8 +275,8 @@ export function OverlayHost() {
       {dialogs.map((d) => {
         const close = () => useOverlays.setState((s) => ({ dialogs: s.dialogs.filter((x) => x.id !== d.id) }))
         return (
-          <div key={d.id} className="scrim" onMouseDown={(e) => e.target === e.currentTarget && d.dismissable && close()}>
-            <div className={`dialog${d.wide ? ' is-wide' : ''}`}>{d.render(close)}</div>
+          <div key={d.id} className={`scrim${d.full ? ' is-full' : ''}`} onMouseDown={(e) => e.target === e.currentTarget && d.dismissable && close()}>
+            <div className={`dialog${d.wide ? ' is-wide' : ''}${d.full ? ' is-full' : ''}`}>{d.render(close)}</div>
           </div>
         )
       })}

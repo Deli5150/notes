@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.0.10-beta.6] - 2026-12-18
+
+- Pictures on tasks: add them in a task's details (or drop them in on a computer), and the first one shows at the left of its card on the Board
+- Phones: tapping a task opens all its details full screen
+
 ## [1.0.10-beta.5] - 2026-12-18
 
 - Tasks can have a link: add it from the Link button in New Task or the card's details, and a chip with the site's name opens it

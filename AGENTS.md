@@ -146,7 +146,7 @@ features and build commands.
   RecordTileService + icon shortcut → START_RECORDING → "record" event) = `newRecording()`. Test
   with `--use-fake-device-for-media-stream --use-fake-ui-for-media-stream` and `window.__fakeService`.
 - Tasks (2026-12-18, first beta): `tasks` collection in AppData (types.ts `Task`: title, notes,
-  `date` YYYY-MM-DD, `time` HH:MM = a reminder, `repeat`, `flagged`, `priority` (shown as 1–4 tally marks, Pickers.tsx `Tally`), `labels`, `link` (tasks.ts `cleanLink`; a chip that opens it),
+  `date` YYYY-MM-DD, `time` HH:MM = a reminder, `repeat`, `flagged`, `priority` (shown as 1–4 tally marks, Pickers.tsx `Tally`), `labels`, `link` (tasks.ts `cleanLink`; a chip that opens it), `images` (attachment ids, synced like notes' via syncRunner `usedAttachments`; the first shows at the left of its Board card),
   `checklist`, `column`, `order`, `archived`, `done`), synced like notes (`tasks:<id>` entries).
   The sidebar's top row is a Notes | Tasks switch (Sidebar.tsx `ModeSwitch`, `ui.tasks`; Notes is
   the default): Tasks turns the whole sidebar into the task list (src/ui/TaskList.tsx: search, add,
@@ -157,7 +157,7 @@ features and build commands.
   feature): kanban columns in `settings.taskColumns` (synced; colour, card limit, one `done` column
   that ticks its cards, collapse, sort, reorder by dragging the header), labels in
   `settings.taskLabels`, cards dragged by pointer events (touch: long press), right-click menu,
-  `openCard` details dialog (description, checklist, status, priority, labels, due, archive). The scroll wheel
+  `openCard` details dialog (pictures, description, checklist, status, priority, labels, due, link, archive; full screen on a phone, where tapping a task in the list opens it too). The scroll wheel
   outside a column scrolls the Board sideways (a column scrolls its own cards).
   Archived tasks are hidden everywhere but the Archived dialog. Ticking a repeating task moves it
   to its next day. Reminders (src/lib/reminders.ts): a task with a day and a time. Desktop: the page sends

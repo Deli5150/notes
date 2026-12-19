@@ -1,5 +1,7 @@
-import { Archive, ArchiveRestore, Bell, CalendarDays, Check, ChevronRight, Copy, ExternalLink, Filter, Flag, ListChecks, MoreHorizontal, Plus, Repeat, Search, Tag, Trash2, X } from 'lucide-react'
+import { Archive, ArchiveRestore, Bell, CalendarDays, Check, ChevronRight, Copy, ExternalLink, Filter, Flag, ImagePlus, ImageUp, ListChecks, MoreHorizontal, Plus, Repeat, Search, Tag, Trash2, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { attachmentSrcSync, attachmentUrl, putBlob } from '../lib/attachments'
+import { isPhone } from '../lib/phone'
 import { allowReminders } from '../lib/reminders'
 import { openExternal } from '../lib/storage'
 import { useStore } from '../lib/store'
@@ -334,7 +336,7 @@ function Card({ task, dragging, onPress }: { task: Task; dragging?: boolean; onP
   return (
     <div
       ref={ref}
-      className={`card-task${task.done ? ' is-done' : ''}${dragging ? ' is-dragging' : ''}`}
+      className={`card-task${task.done ? ' is-done' : ''}${dragging ? ' is-dragging' : ''}${task.images?.length ? ' has-pic' : ''}`}
       data-card={task.id}
       role="button"
       tabIndex={0}
@@ -348,36 +350,39 @@ function Card({ task, dragging, onPress }: { task: Task; dragging?: boolean; onP
         showMenu(e.clientX, e.clientY, cardMenu(task))
       }}
     >
-      <div className="card-task-top">
-        <button
-          className={`task-check is-small${task.done ? ' is-on' : ''}`}
-          title={task.done ? 'Mark as not done' : 'Mark as done'}
-          onClick={() => useStore.getState().toggleTask(task.id)}
-        >
-          {task.done && <Check size={10} strokeWidth={3} />}
-        </button>
-        <span className="card-task-title">{task.title || 'Untitled'}</span>
-        {task.flagged && <Flag size={12} className="card-task-flag" fill="currentColor" />}
+      {task.images?.[0] && <TaskPicture id={task.images[0]} className="card-thumb" />}
+      <div className="card-task-body">
+        <div className="card-task-top">
+          <button
+            className={`task-check is-small${task.done ? ' is-on' : ''}`}
+            title={task.done ? 'Mark as not done' : 'Mark as done'}
+            onClick={() => useStore.getState().toggleTask(task.id)}
+          >
+            {task.done && <Check size={10} strokeWidth={3} />}
+          </button>
+          <span className="card-task-title">{task.title || 'Untitled'}</span>
+          {task.flagged && <Flag size={12} className="card-task-flag" fill="currentColor" />}
+        </div>
+        <TaskBadges task={task} />
+        {(task.date || task.notes) && (
+          <div className="card-task-meta">
+            {task.date && (
+              <span className={`card-due${overdue ? ' is-overdue' : task.date === today() ? ' is-today' : ''}`}>
+                {task.time ? <Bell size={11} /> : <CalendarDays size={11} />}
+                {dayLabel(task.date)}
+                {task.time ? `, ${timeLabel(task.time)}` : ''}
+              </span>
+            )}
+            {task.repeat && <Repeat size={11} />}
+            {task.notes && <span className="card-has-notes" title="Has a description">≡</span>}
+          </div>
+        )}
+        {total > 0 && (
+          <div className="card-progress">
+            <span style={{ width: `${(done / total) * 100}%` }} />
+          </div>
+        )}
       </div>
-      <TaskBadges task={task} />
-      {(task.date || task.notes) && (
-        <div className="card-task-meta">
-          {task.date && (
-            <span className={`card-due${overdue ? ' is-overdue' : task.date === today() ? ' is-today' : ''}`}>
-              {task.time ? <Bell size={11} /> : <CalendarDays size={11} />}
-              {dayLabel(task.date)}
-              {task.time ? `, ${timeLabel(task.time)}` : ''}
-            </span>
-          )}
-          {task.repeat && <Repeat size={11} />}
-          {task.notes && <span className="card-has-notes" title="Has a description">≡</span>}
-        </div>
-      )}
-      {total > 0 && (
-        <div className="card-progress">
-          <span style={{ width: `${(done / total) * 100}%` }} />
-        </div>
-      )}
     </div>
   )
 }
@@ -534,8 +539,100 @@ function cardMenu(task: Task): MenuItem[] {
 // ── A card's details ──────────────────────────────────────────────────────────────────────
 
 /** Every detail of a task: status (column), description, dates, priority, labels, checklist. */
+/** A task's details: a dialog, or the whole screen on a phone. */
 export function openCard(id: string): void {
-  openDialog((close) => <CardDetails id={id} close={close} />)
+  openDialog((close) => <CardDetails id={id} close={close} />, { full: isPhone() })
+}
+
+/** One of a task's pictures (an attachment). */
+function TaskPicture({ id, className, onClick }: { id: string; className?: string; onClick?: () => void }) {
+  const [src, setSrc] = useState(() => attachmentSrcSync(id))
+  useEffect(() => {
+    let live = true
+    if (!attachmentSrcSync(id)) void attachmentUrl(id).then((u) => live && setSrc(u))
+    else setSrc(attachmentSrcSync(id))
+    // Downloaded by Sync later: try again.
+    const again = () => void attachmentUrl(id).then((u) => live && u && setSrc(u))
+    addEventListener('notes:attachments', again)
+    return () => {
+      live = false
+      removeEventListener('notes:attachments', again)
+    }
+  }, [id])
+  if (!src) return <div className={`${className ?? ''} is-missing`} />
+  return <img className={className} src={src} alt="" draggable={false} onClick={onClick} />
+}
+
+/** Adds pictures to a task (from files, or dropped ones). */
+async function addPictures(taskId: string, files: File[]): Promise<void> {
+  const images = files.filter((f) => f.type.startsWith('image/'))
+  if (!images.length) return
+  const ids: string[] = []
+  for (const f of images) ids.push(await putBlob(f))
+  const task = useStore.getState().tasks.find((t) => t.id === taskId)
+  if (!task) return
+  useStore.getState().updateTask(taskId, { images: [...new Set([...(task.images ?? []), ...ids])] })
+}
+
+function pickPictures(taskId: string): void {
+  const input = document.createElement('input')
+  input.type = 'file'
+  input.accept = 'image/*'
+  input.multiple = true
+  input.onchange = () => input.files && void addPictures(taskId, [...input.files])
+  input.click()
+}
+
+function viewPicture(id: string): void {
+  openDialog((close) => (
+    <div className="pic-view" onClick={close}>
+      <TaskPicture id={id} />
+    </div>
+  ))
+}
+
+/** The card's pictures: the first is its cover on the Board; others can be made the cover. */
+function CardImages({ task }: { task: Task }) {
+  const [over, setOver] = useState(false)
+  const images = task.images ?? []
+  const set = (next: string[]) => useStore.getState().updateTask(task.id, { images: next.length ? next : undefined })
+  return (
+    <div
+      className={`cd-pics${over ? ' is-over' : ''}`}
+      onDragOver={(e) => {
+        if (![...e.dataTransfer.types].includes('Files')) return
+        e.preventDefault()
+        setOver(true)
+      }}
+      onDragLeave={() => setOver(false)}
+      onDrop={(e) => {
+        e.preventDefault()
+        setOver(false)
+        void addPictures(task.id, [...e.dataTransfer.files])
+      }}
+    >
+      {images.map((id, i) => (
+        <div key={id} className="cd-pic">
+          <TaskPicture id={id} onClick={() => viewPicture(id)} />
+          {i === 0 && images.length > 1 && <span className="cd-pic-cover">Cover</span>}
+          <div className="cd-pic-tools">
+            {i > 0 && (
+              <button title="Make it the cover" onClick={() => set([id, ...images.filter((x) => x !== id)])}>
+                <ImageUp size={13} />
+              </button>
+            )}
+            <button title="Remove" onClick={() => set(images.filter((x) => x !== id))}>
+              <X size={13} />
+            </button>
+          </div>
+        </div>
+      ))}
+      <button className="cd-pic-add" onClick={() => pickPictures(task.id)}>
+        <ImagePlus size={18} />
+        <span>{images.length ? 'Add' : 'Add a picture'}</span>
+      </button>
+    </div>
+  )
 }
 
 /** The card's link: a field (kept when you leave it, https:// added) and a button that opens it. */
@@ -673,6 +770,9 @@ function CardDetails({ id, close }: { id: string; close: () => void }) {
       )}
       <div className="cd-body">
         <div className="cd-main">
+          <div className="cd-label">Pictures</div>
+          <CardImages task={task} />
+
           <div className="cd-label">Description</div>
           <CardNotes value={task.notes ?? ''} onChange={(v) => set({ notes: v || undefined })} items={checklist.map((c) => c.text).join('\n') + item} />
 

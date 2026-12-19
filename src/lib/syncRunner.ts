@@ -6,7 +6,7 @@ import { googleAvailable, googleFetch, googleFetchBytes, googleSignIn, googleSig
 import { attachmentStore, isAndroid } from './storage'
 import { applySynced, onLocalChange, useStore } from './store'
 import { emptyMeta, merge, rememberUpload } from './sync'
-import type { Note } from './types'
+import type { Note, Task } from './types'
 
 // Runs Sync with Google: at once when a note or folder is created, deleted, moved or pinned; within
 // a moment of a pause in typing (and at least every few seconds while you keep typing); when the app
@@ -52,15 +52,16 @@ export function syncNow(): Promise<void> {
   return running
 }
 
-/** Every attachment any note (or a locked note's sealed list) uses. */
-function usedAttachments(notes: Note[]): Set<string> {
+/** Every attachment any note (or a locked note's sealed list) or task uses. */
+function usedAttachments(notes: Note[], tasks: Task[]): Set<string> {
   const ids = new Set<string>()
   for (const n of notes) for (const a of n.attachments) ids.add(a)
+  for (const t of tasks) for (const a of t.images ?? []) ids.add(a)
   return ids
 }
 
 async function syncAttachments(): Promise<void> {
-  const used = usedAttachments(useStore.getState().notes)
+  const used = usedAttachments(useStore.getState().notes, useStore.getState().tasks)
   if (!used.size) return
   const local = new Set(await attachmentStore.list())
   // Missing here: look in Drive again, as another device may have added it since the last look.

@@ -1,6 +1,7 @@
 import { Bell, Check, ChevronRight, Flag, Link2, ListChecks, Maximize2, Plus, Repeat, Trash2 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { allowReminders } from '../lib/reminders'
+import { isPhone } from '../lib/phone'
 import { openExternal } from '../lib/storage'
 import { useStore } from '../lib/store'
 import { addDays, colorHex, dayLabel, groupTasks, linkName, PRIORITIES, progress, REPEATS, timeLabel, today } from '../lib/tasks'
@@ -164,6 +165,8 @@ export function TaskRow({ task, showDate }: { task: Task; showDate?: boolean }) 
         <button
           className="task-main"
           onClick={() => {
+            // A phone opens the whole task, full screen.
+            if (isPhone()) return openCard(task.id)
             setEditing(!editing)
             // The calendar goes to its day.
             if (task.date && !editing) useUi.setState({ taskDay: task.date })

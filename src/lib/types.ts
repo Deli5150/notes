@@ -245,6 +245,8 @@ export interface Task {
   labels?: string[]
   /** A web address that goes with it (shown as a chip that opens it). */
   link?: string | null
+  /** Pictures (attachment ids); the first is the card's cover on the Board. */
+  images?: string[]
   checklist?: ChecklistItem[]
   /** Its Board column (else the first one, or the Done column when done). */
   column?: string | null
