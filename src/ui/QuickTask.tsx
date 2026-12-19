@@ -1,16 +1,16 @@
-import { Bell, CalendarDays, ChevronDown, Flag, Repeat, Signal, Tag, X } from 'lucide-react'
+import { Bell, CalendarDays, ChevronDown, Flag, Link2, Repeat, Signal, Tag, X } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { allowReminders } from '../lib/reminders'
 import { desktop } from '../lib/storage'
 import { useStore } from '../lib/store'
-import { colorHex, dayLabel, PRIORITIES, REPEATS, timeLabel } from '../lib/tasks'
+import { colorHex, dayLabel, linkName, PRIORITIES, REPEATS, timeLabel } from '../lib/tasks'
 import { applyTheme } from '../lib/themes'
 import type { TaskPriority, TaskRepeat } from '../lib/types'
 import { useUi } from '../lib/ui'
 import { startWindowSync } from '../lib/windows'
 import { openDialog, OverlayHost, toast } from './overlays'
-import { DateMenu, Drop, DropItem, TimeMenu } from './Pickers'
+import { DateMenu, Drop, DropItem, LinkMenu, Tally, TimeMenu } from './Pickers'
 
 // Making a task in one go: the Quick Task panel (⌃⌘T from anywhere on the desktop, a window of its
 // own made by desktop/main.cjs createTaskWin) and the same form as a dialog in the app (the big
@@ -19,7 +19,7 @@ import { DateMenu, Drop, DropItem, TimeMenu } from './Pickers'
 
 const MOD = typeof navigator !== 'undefined' && /Mac/.test(navigator.platform) ? '⌘' : 'Ctrl+'
 
-type Open = 'date' | 'time' | 'repeat' | 'priority' | 'labels' | null
+type Open = 'date' | 'time' | 'repeat' | 'priority' | 'labels' | 'link' | null
 
 /** One option's button: what's picked (or its name), and a caret. */
 function Pick({ icon, text, set, open, color, onClick }: { icon: ReactNode; text: string; set: boolean; open: boolean; color?: string; onClick: (e: React.MouseEvent<HTMLElement>) => void }) {
@@ -42,6 +42,7 @@ export function TaskForm({ day: startDay, onDone, onCancel, panel }: { day?: str
   const [priority, setPriority] = useState<TaskPriority | ''>('')
   const [flagged, setFlagged] = useState(false)
   const [chosen, setChosen] = useState<string[]>([])
+  const [link, setLink] = useState<string | null>(null)
   const [open, setOpen] = useState<Open>(null)
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const input = useRef<HTMLInputElement>(null)
@@ -64,7 +65,8 @@ export function TaskForm({ day: startDay, onDone, onCancel, panel }: { day?: str
       repeat: day && repeat ? repeat : null,
       priority: priority || null,
       flagged: flagged || undefined,
-      labels: chosen.length ? chosen : undefined
+      labels: chosen.length ? chosen : undefined,
+      link: link ?? undefined
     })
     if (day && time) void allowReminders()
     onDone(day)
@@ -82,7 +84,17 @@ export function TaskForm({ day: startDay, onDone, onCancel, panel }: { day?: str
   }
 
   let drop: ReactNode = null
-  if (open === 'date') drop = <DateMenu value={day} onPick={pickDay} />
+  if (open === 'link')
+    drop = (
+      <LinkMenu
+        value={link}
+        onPick={(l) => {
+          setLink(l)
+          close()
+        }}
+      />
+    )
+  else if (open === 'date') drop = <DateMenu value={day} onPick={pickDay} />
   else if (open === 'time')
     drop = (
       <TimeMenu
@@ -116,7 +128,7 @@ export function TaskForm({ day: startDay, onDone, onCancel, panel }: { day?: str
           <DropItem
             key={p}
             label={name}
-            icon={<span className="drop-dot" style={{ background: colorHex(color) }} />}
+            icon={<Tally priority={p} color={colorHex(color)} />}
             on={priority === p}
             onClick={() => {
               setPriority(p)
@@ -186,8 +198,9 @@ export function TaskForm({ day: startDay, onDone, onCancel, panel }: { day?: str
         <Pick open={open === 'date'} onClick={(e) => toggle('date', e)} icon={<CalendarDays size={14} />} text={day ? dayLabel(day) : 'Date'} set={Boolean(day)} />
         {day && <Pick open={open === 'time'} onClick={(e) => toggle('time', e)} icon={<Bell size={14} />} text={time ? timeLabel(time) : 'Remind Me'} set={Boolean(time)} />}
         {day && <Pick open={open === 'repeat'} onClick={(e) => toggle('repeat', e)} icon={<Repeat size={14} />} text={repeat ? (REPEATS.find(([r]) => r === repeat)?.[1] ?? 'Repeat') : 'Repeat'} set={Boolean(repeat)} />}
-        <Pick open={open === 'priority'} onClick={(e) => toggle('priority', e)} icon={prio ? <span className="drop-dot" style={{ background: colorHex(prio[2]) }} /> : <Signal size={14} />} text={prio ? prio[1] : 'Priority'} set={Boolean(prio)} color={prio ? colorHex(prio[2]) : undefined} />
+        <Pick open={open === 'priority'} onClick={(e) => toggle('priority', e)} icon={prio ? <Tally priority={prio[0]} color={colorHex(prio[2])} /> : <Signal size={14} />} text={prio ? prio[1] : 'Priority'} set={Boolean(prio)} color={prio ? colorHex(prio[2]) : undefined} />
         <Pick open={open === 'labels'} onClick={(e) => toggle('labels', e)} icon={<Tag size={14} />} text={mine.length ? mine.map((l) => l.name).join(', ') : 'Labels'} set={mine.length > 0} />
+        <Pick open={open === 'link'} onClick={(e) => toggle('link', e)} icon={<Link2 size={14} />} text={link ? linkName(link) : 'Link'} set={Boolean(link)} />
         {day && (
           <button className="pick pick-clear" title="No date" onClick={() => pickDay(null)}>
             <X size={13} />

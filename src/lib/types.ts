@@ -243,6 +243,8 @@ export interface Task {
   priority?: TaskPriority | null
   /** Label ids (settings.taskLabels). */
   labels?: string[]
+  /** A web address that goes with it (shown as a chip that opens it). */
+  link?: string | null
   checklist?: ChecklistItem[]
   /** Its Board column (else the first one, or the Done column when done). */
   column?: string | null

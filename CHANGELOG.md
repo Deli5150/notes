@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.0.10-beta.5] - 2026-12-18
+
+- Tasks can have a link: add it from the Link button in New Task or the card's details, and a chip with the site's name opens it
+- Priorities show as tally marks in their colours: one for low, two for medium, three for high, four for urgent
+- Board: long checklist items wrap onto more lines instead of being cut off
+
 ## [1.0.10-beta.4] - 2026-12-18
 
 - Phones: the date, reminder, repeat, priority, label and status menus open as a card in the middle of the screen, and the keyboard goes away first, so they're no longer cut off at the top

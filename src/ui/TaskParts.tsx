@@ -1,13 +1,14 @@
-import { Bell, Check, ChevronRight, Flag, ListChecks, Maximize2, Plus, Repeat, Trash2 } from 'lucide-react'
+import { Bell, Check, ChevronRight, Flag, Link2, ListChecks, Maximize2, Plus, Repeat, Trash2 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { allowReminders } from '../lib/reminders'
+import { openExternal } from '../lib/storage'
 import { useStore } from '../lib/store'
-import { addDays, colorHex, dayLabel, groupTasks, PRIORITIES, progress, REPEATS, timeLabel, today } from '../lib/tasks'
+import { addDays, colorHex, dayLabel, groupTasks, linkName, PRIORITIES, progress, REPEATS, timeLabel, today } from '../lib/tasks'
 import type { Task } from '../lib/types'
 import { useUi } from '../lib/ui'
 import { toast } from './overlays'
 import { openCard } from './Board'
-import { DateField, RepeatField, TimeField } from './Pickers'
+import { DateField, RepeatField, Tally, TimeField } from './Pickers'
 
 // The pieces of Tasks shared by the sidebar's list and the calendar's day list: adding a task, a
 // task's row (tick, flag, open in place) and its editor.
@@ -92,18 +93,37 @@ export function AddTask({ day }: { day: string | null }) {
   )
 }
 
-/** A card's labels, priority and checklist, as small chips (the list rows and the Board). */
+/** A task's link: its site's name; clicking opens it (not the task). */
+export function LinkChip({ url }: { url: string }) {
+  return (
+    <a
+      className="task-link"
+      href={url}
+      title={url}
+      onPointerDown={(e) => e.stopPropagation()}
+      onClick={(e) => {
+        e.preventDefault()
+        e.stopPropagation()
+        openExternal(url)
+      }}
+    >
+      <Link2 size={10} /> {linkName(url)}
+    </a>
+  )
+}
+
+/** A card's labels, priority, link and checklist, as small chips (the list rows and the Board). */
 export function TaskBadges({ task }: { task: Task }) {
   const labels = useStore((s) => s.settings.taskLabels)
   const [done, total] = progress(task)
   const prio = PRIORITIES.find(([p]) => p === task.priority)
   const mine = (task.labels ?? []).map((id) => labels.find((l) => l.id === id)).filter((l): l is NonNullable<typeof l> => Boolean(l))
-  if (!prio && !mine.length && !total) return null
+  if (!prio && !mine.length && !total && !task.link) return null
   return (
     <span className="task-badges">
       {prio && (
-        <span className="task-prio" style={{ '--c': colorHex(prio[2]) } as React.CSSProperties}>
-          {prio[1]}
+        <span className="task-prio" title={prio[1]} style={{ '--c': colorHex(prio[2]) } as React.CSSProperties}>
+          <Tally priority={prio[0]} size={10} />
         </span>
       )}
       {mine.map((l) => (
@@ -111,6 +131,7 @@ export function TaskBadges({ task }: { task: Task }) {
           {l.name}
         </span>
       ))}
+      {task.link && <LinkChip url={task.link} />}
       {total > 0 && (
         <span className={`task-check-count${done === total ? ' is-all' : ''}`}>
           <ListChecks size={11} /> {done}/{total}

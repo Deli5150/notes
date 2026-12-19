@@ -146,7 +146,7 @@ features and build commands.
   RecordTileService + icon shortcut → START_RECORDING → "record" event) = `newRecording()`. Test
   with `--use-fake-device-for-media-stream --use-fake-ui-for-media-stream` and `window.__fakeService`.
 - Tasks (2026-12-18, first beta): `tasks` collection in AppData (types.ts `Task`: title, notes,
-  `date` YYYY-MM-DD, `time` HH:MM = a reminder, `repeat`, `flagged`, `priority`, `labels`,
+  `date` YYYY-MM-DD, `time` HH:MM = a reminder, `repeat`, `flagged`, `priority` (shown as 1–4 tally marks, Pickers.tsx `Tally`), `labels`, `link` (tasks.ts `cleanLink`; a chip that opens it),
   `checklist`, `column`, `order`, `archived`, `done`), synced like notes (`tasks:<id>` entries).
   The sidebar's top row is a Notes | Tasks switch (Sidebar.tsx `ModeSwitch`, `ui.tasks`; Notes is
   the default): Tasks turns the whole sidebar into the task list (src/ui/TaskList.tsx: search, add,

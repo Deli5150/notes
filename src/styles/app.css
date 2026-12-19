@@ -1155,13 +1155,14 @@ select {
   color: color-mix(in srgb, var(--c) 75%, var(--text));
 }
 
-.task-prio::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--c);
-  margin-right: 5px;
+.task-prio {
+  padding: 0 8px;
+  color: var(--c);
+}
+
+.tally {
+  display: block;
+  flex: none;
 }
 
 .task-check-count {
@@ -1170,6 +1171,71 @@ select {
   gap: 3px;
   font-size: 11px;
   color: var(--dim);
+}
+
+.task-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  max-width: 160px;
+  height: 18px;
+  padding: 0 7px;
+  border-radius: 9px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.task-link svg {
+  flex: none;
+}
+
+.task-link:hover {
+  background: color-mix(in srgb, var(--accent) 24%, transparent);
+}
+
+.cd-link {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.cd-link .field {
+  flex: 1;
+  min-width: 0;
+}
+
+.field.is-bad {
+  border-color: #ff453a;
+}
+
+.link-menu {
+  width: 280px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.drop.is-phone .link-menu {
+  width: auto;
+}
+
+.link-menu-bad {
+  font-size: 12px;
+  color: #ff453a;
+}
+
+.link-menu-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
 }
 
 .task-check-count.is-all {
@@ -1634,7 +1700,7 @@ select {
 
 .cd-item {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 9px;
   padding: 4px 6px;
   border-radius: 7px;
@@ -1644,18 +1710,35 @@ select {
   background: var(--hover);
 }
 
-.cd-item input {
+.cd-item .wrap-input {
   flex: 1;
   min-width: 0;
+  padding: 0;
+  resize: none;
+  overflow: hidden;
   background: none;
   border: none;
   outline: none;
   font: inherit;
   font-size: 13.5px;
+  line-height: 20px;
   color: var(--text);
+  overflow-wrap: anywhere;
 }
 
-.cd-item.is-done input {
+/* Long items wrap, so the check, the + and the remove button sit by the first line. */
+.cd-item > .task-check,
+.cd-item > svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.cd-item > .tb-btn {
+  flex: none;
+  margin-top: -1px;
+}
+
+.cd-item.is-done .wrap-input {
   color: var(--dim);
   text-decoration: line-through;
 }

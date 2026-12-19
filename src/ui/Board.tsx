@@ -1,13 +1,14 @@
-import { Archive, ArchiveRestore, Bell, CalendarDays, Check, ChevronRight, Copy, Filter, Flag, ListChecks, MoreHorizontal, Plus, Repeat, Search, Tag, Trash2, X } from 'lucide-react'
+import { Archive, ArchiveRestore, Bell, CalendarDays, Check, ChevronRight, Copy, ExternalLink, Filter, Flag, ListChecks, MoreHorizontal, Plus, Repeat, Search, Tag, Trash2, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { allowReminders } from '../lib/reminders'
+import { openExternal } from '../lib/storage'
 import { useStore } from '../lib/store'
-import { boardColumns, colorHex, columnOf, dayLabel, moveTo, PRIORITIES, progress, sortedOrders, TASK_COLORS, timeLabel, today, type BoardSort } from '../lib/tasks'
+import { boardColumns, cleanLink, colorHex, columnOf, dayLabel, linkName, moveTo, PRIORITIES, progress, sortedOrders, TASK_COLORS, timeLabel, today, type BoardSort } from '../lib/tasks'
 import { uid } from '../lib/defaults'
 import type { Task, TaskColumn, TaskPriority } from '../lib/types'
 import { confirm, menuUnder, openDialog, prompt, showMenu, toast, type MenuItem } from './overlays'
 import { TaskBadges } from './TaskParts'
-import { DateField, RepeatField, SelectField, TimeField } from './Pickers'
+import { DateField, RepeatField, SelectField, Tally, TimeField } from './Pickers'
 
 // The Board: tasks as cards in columns (kanban). Columns (settings.taskColumns, synced) can be
 // added, renamed, coloured, given a work-in-progress limit, made the Done column, sorted,
@@ -235,7 +236,7 @@ export function Board() {
               { header: true, label: 'Priority' },
               ...PRIORITIES.map(([p, name, color]) => ({
                 label: name,
-                icon: <span className="menu-dot" style={{ background: colorHex(color) }} />,
+                icon: <Tally priority={p} color={colorHex(color)} />,
                 checked: filters.priorities.includes(p),
                 onClick: () => setFilters({ ...filters, priorities: filters.priorities.includes(p) ? filters.priorities.filter((x) => x !== p) : [...filters.priorities, p] })
               })),
@@ -513,7 +514,7 @@ function cardMenu(task: Task): MenuItem[] {
     { label: task.flagged ? 'Unflag' : 'Flag', onClick: () => s.updateTask(task.id, { flagged: !task.flagged }) },
     { separator: true },
     { label: 'Move To', submenu: cols.map((c) => ({ label: c.name, checked: columnOf(task, cols) === c.id, onClick: () => s.updateTask(task.id, moveTo(task, c.id, board.get(c.id)?.length ?? 0, board, cols)) })) },
-    { label: 'Priority', submenu: [...PRIORITIES.map(([p, name, color]) => ({ label: name, icon: <span className="menu-dot" style={{ background: colorHex(color) }} />, checked: task.priority === p, onClick: () => s.updateTask(task.id, { priority: p }) })), { separator: true }, { label: 'None', checked: !task.priority, onClick: () => s.updateTask(task.id, { priority: null }) }] },
+    { label: 'Priority', submenu: [...PRIORITIES.map(([p, name, color]) => ({ label: name, icon: <Tally priority={p} color={colorHex(color)} />, checked: task.priority === p, onClick: () => s.updateTask(task.id, { priority: p }) })), { separator: true }, { label: 'None', checked: !task.priority, onClick: () => s.updateTask(task.id, { priority: null }) }] },
     {
       label: 'Labels',
       submenu: s.settings.taskLabels.map((l) => ({
@@ -537,9 +538,78 @@ export function openCard(id: string): void {
   openDialog((close) => <CardDetails id={id} close={close} />)
 }
 
+/** The card's link: a field (kept when you leave it, https:// added) and a button that opens it. */
+function CardLink({ value, onChange }: { value: string | null; onChange: (link: string | null) => void }) {
+  const [text, setText] = useState(value ?? '')
+  const [bad, setBad] = useState(false)
+  useEffect(() => setText(value ?? ''), [value])
+  const keep = () => {
+    const link = cleanLink(text)
+    if (text.trim() && !link) return setBad(true)
+    setBad(false)
+    if (link !== value) onChange(link)
+    setText(link ?? '')
+  }
+  return (
+    <div className="cd-link">
+      <input
+        className={`field${bad ? ' is-bad' : ''}`}
+        type="url"
+        inputMode="url"
+        placeholder="Paste a link"
+        value={text}
+        onChange={(e) => {
+          setText(e.target.value)
+          setBad(false)
+        }}
+        onBlur={keep}
+        onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+      />
+      {value && (
+        <button className="tb-btn" title={`Open ${linkName(value)}`} onClick={() => openExternal(value)}>
+          <ExternalLink size={15} />
+        </button>
+      )}
+    </div>
+  )
+}
+
+/** One line of text that wraps onto more lines when it's long (a checklist item). Enter doesn't
+ *  add a line: it runs onEnter, or just leaves the field. */
+function WrapInput({ value, onChange, onEnter, placeholder }: { value: string; onChange: (v: string) => void; onEnter?: () => void; placeholder?: string }) {
+  const ref = useRef<HTMLTextAreaElement>(null)
+  useLayoutEffect(() => {
+    const fit = () => {
+      const el = ref.current
+      if (!el) return
+      el.style.height = ''
+      el.style.height = `${el.scrollHeight}px`
+    }
+    fit()
+    addEventListener('resize', fit)
+    return () => removeEventListener('resize', fit)
+  }, [value])
+  return (
+    <textarea
+      ref={ref}
+      rows={1}
+      className="wrap-input"
+      placeholder={placeholder}
+      value={value}
+      onChange={(e) => onChange(e.target.value.replace(/\n/g, ' '))}
+      onKeyDown={(e) => {
+        if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return
+        e.preventDefault()
+        if (onEnter) onEnter()
+        else e.currentTarget.blur()
+      }}
+    />
+  )
+}
+
 /** The card's description: grows with what's in it until the checklist under it reaches the bottom
  *  of the dialog (which is as tall as the window allows), then scrolls inside. */
-function CardNotes({ value, onChange, items }: { value: string; onChange: (v: string) => void; items: number }) {
+function CardNotes({ value, onChange, items }: { value: string; onChange: (v: string) => void; items: string }) {
   const ref = useRef<HTMLTextAreaElement>(null)
   useLayoutEffect(() => {
     const fit = () => {
@@ -604,7 +674,7 @@ function CardDetails({ id, close }: { id: string; close: () => void }) {
       <div className="cd-body">
         <div className="cd-main">
           <div className="cd-label">Description</div>
-          <CardNotes value={task.notes ?? ''} onChange={(v) => set({ notes: v || undefined })} items={checklist.length} />
+          <CardNotes value={task.notes ?? ''} onChange={(v) => set({ notes: v || undefined })} items={checklist.map((c) => c.text).join('\n') + item} />
 
           <div className="cd-label">
             <ListChecks size={14} /> Checklist
@@ -625,7 +695,7 @@ function CardDetails({ id, close }: { id: string; close: () => void }) {
                 <button className={`task-check is-small${c.done ? ' is-on' : ''}`} onClick={() => set({ checklist: checklist.map((x) => (x.id === c.id ? { ...x, done: !x.done } : x)) })}>
                   {c.done && <Check size={10} strokeWidth={3} />}
                 </button>
-                <input value={c.text} onChange={(e) => set({ checklist: checklist.map((x) => (x.id === c.id ? { ...x, text: e.target.value } : x)) })} />
+                <WrapInput value={c.text} onChange={(text) => set({ checklist: checklist.map((x) => (x.id === c.id ? { ...x, text } : x)) })} />
                 <button className="tb-btn is-small" title="Remove" onClick={() => set({ checklist: checklist.filter((x) => x.id !== c.id) })}>
                   <X size={12} />
                 </button>
@@ -633,7 +703,7 @@ function CardDetails({ id, close }: { id: string; close: () => void }) {
             ))}
             <div className="cd-item is-new">
               <Plus size={14} />
-              <input placeholder="Add an item" value={item} onChange={(e) => setItem(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addItem()} />
+              <WrapInput placeholder="Add an item" value={item} onChange={setItem} onEnter={addItem} />
             </div>
           </div>
         </div>
@@ -653,8 +723,8 @@ function CardDetails({ id, close }: { id: string; close: () => void }) {
           <div className="cd-label">Priority</div>
           <div className="cd-chips">
             {PRIORITIES.map(([p, name, color]) => (
-              <button key={p} className={`cd-chip${task.priority === p ? ' is-on' : ''}`} style={cssColor(color)} onClick={() => set({ priority: task.priority === p ? null : p })}>
-                {name}
+              <button key={p} className={`cd-chip${task.priority === p ? ' is-on' : ''}`} style={cssColor(color)} title={name} onClick={() => set({ priority: task.priority === p ? null : p })}>
+                <Tally priority={p} />
               </button>
             ))}
           </div>
@@ -688,6 +758,9 @@ function CardDetails({ id, close }: { id: string; close: () => void }) {
             />
             <RepeatField value={task.repeat ?? null} disabled={!task.date} onChange={(r) => set({ repeat: r })} />
           </div>
+
+          <div className="cd-label">Link</div>
+          <CardLink value={task.link ?? null} onChange={(link) => set({ link })} />
 
           <button className={`btn btn-small cd-flag${task.flagged ? ' is-on' : ''}`} onClick={() => set({ flagged: !task.flagged })}>
             <Flag size={13} fill={task.flagged ? 'currentColor' : 'none'} /> {task.flagged ? 'Flagged' : 'Flag'}

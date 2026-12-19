@@ -1,9 +1,9 @@
 import { Bell, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Repeat } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { addDays, dayLabel, monthGrid, parseDay, REPEATS, timeLabel, today, WEEK_START } from '../lib/tasks'
+import { addDays, cleanLink, TALLY, dayLabel, monthGrid, parseDay, REPEATS, timeLabel, today, WEEK_START } from '../lib/tasks'
 import { usePhone } from '../lib/phone'
-import type { TaskRepeat } from '../lib/types'
+import type { TaskPriority, TaskRepeat } from '../lib/types'
 
 // Notes' own day and time pickers, used everywhere instead of the system's (square, and they
 // can't be styled): a dropdown (Drop) with the usual days and a round mini calendar (DateMenu), or
@@ -21,7 +21,7 @@ export function Drop({ anchor, onClose, grow, children }: { anchor: HTMLElement;
     if (phone) {
       // Put the keyboard away (it was up for the task's title).
       const active = document.activeElement as HTMLElement | null
-      if (active && (active.isContentEditable || active.tagName === 'INPUT' || active.tagName === 'TEXTAREA')) active.blur()
+      if (active && !ref.current?.contains(active) && (active.isContentEditable || active.tagName === 'INPUT' || active.tagName === 'TEXTAREA')) active.blur()
     }
   }, [phone])
   useLayoutEffect(() => {
@@ -86,6 +86,64 @@ export function Drop({ anchor, onClose, grow, children }: { anchor: HTMLElement;
       </div>
     </>,
     document.body
+  )
+}
+
+/** A priority as tally marks in its colour (or the current colour): low |, medium ||, high |||, urgent ||||. */
+export function Tally({ priority, color, size = 12 }: { priority: TaskPriority; color?: string; size?: number }) {
+  const n = TALLY[priority]
+  const gap = size * 0.3
+  const w = (n - 1) * gap + 2
+  return (
+    <svg className="tally" width={w} height={size} viewBox={`0 0 ${w} ${size}`} style={color ? { color } : undefined} role="img" aria-label={priority}>
+      {Array.from({ length: n }, (_, i) => (
+        <line key={i} x1={1 + i * gap} x2={1 + i * gap} y1={1} y2={size - 1} stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" />
+      ))}
+    </svg>
+  )
+}
+
+/** A link field for a dropdown: type or paste, Enter (or Add) keeps it. */
+export function LinkMenu({ value, onPick }: { value: string | null; onPick: (link: string | null) => void }) {
+  const [text, setText] = useState(value ?? '')
+  const [bad, setBad] = useState(false)
+  const keep = () => {
+    const link = cleanLink(text)
+    if (text.trim() && !link) return setBad(true)
+    onPick(link)
+  }
+  return (
+    <div className="link-menu">
+      <input
+        className={`field${bad ? ' is-bad' : ''}`}
+        autoFocus
+        type="url"
+        inputMode="url"
+        placeholder="Paste a link"
+        value={text}
+        onChange={(e) => {
+          setText(e.target.value)
+          setBad(false)
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault()
+            keep()
+          }
+        }}
+      />
+      {bad && <div className="link-menu-bad">That doesn’t look like a web address.</div>}
+      <div className="link-menu-foot">
+        {value && (
+          <button className="btn" onClick={() => onPick(null)}>
+            Remove
+          </button>
+        )}
+        <button className="btn btn-primary" onClick={keep}>
+          {value ? 'Save' : 'Add'}
+        </button>
+      </div>
+    </div>
   )
 }
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { addDays, dueCount, groupTasks, monthGrid, nextDate, reminderAt } from '../src/lib/tasks.ts'
+import { addDays, cleanLink, dueCount, groupTasks, linkName, monthGrid, nextDate, reminderAt } from '../src/lib/tasks.ts'
 import type { Task } from '../src/lib/types.ts'
 
 const task = (p: Partial<Task>): Task => ({ id: Math.random().toString(36), title: 't', done: false, createdAt: 1, updatedAt: 1, ...p })
@@ -69,4 +69,13 @@ test('the desktop gets the coming reminders, keyed by task and time', async () =
   // Done, archived, no time, or already sent: none.
   assert.equal(upcomingReminders([{ ...t, done: true }, { ...t, id: 'a', archived: true }, { ...t, id: 'n', time: null }], at - 60_000, {}).length, 0)
   assert.equal(upcomingReminders([t], at - 60_000, { r: at }).length, 0)
+})
+
+test('a typed link becomes a full address, or nothing', () => {
+  assert.equal(cleanLink('example.com/a?b=1'), 'https://example.com/a?b=1')
+  assert.equal(cleanLink('  http://site.org  '), 'http://site.org/')
+  assert.equal(cleanLink(''), null)
+  assert.equal(cleanLink('buy milk'), null)
+  assert.equal(cleanLink('notes'), null)
+  assert.equal(linkName('https://www.github.com/x'), 'github.com')
 })

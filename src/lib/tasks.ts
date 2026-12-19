@@ -145,6 +145,32 @@ export const PRIORITIES: Array<[TaskPriority, string, string]> = [
   ['medium', 'Medium', 'yellow'],
   ['low', 'Low', 'blue']
 ]
+/** A typed link as a full address (https:// added when there's none), or null if it isn't one. */
+export function cleanLink(text: string): string | null {
+  const t = text.trim()
+  if (!t) return null
+  const full = /^[a-z][a-z0-9+.-]*:/i.test(t) ? t : `https://${t}`
+  try {
+    const u = new URL(full)
+    if (/^https?:$/.test(u.protocol) && !u.hostname.includes('.') && u.hostname !== 'localhost') return null
+    return u.href
+  } catch {
+    return null
+  }
+}
+
+/** A link's short name: its site without www. */
+export function linkName(url: string): string {
+  try {
+    const u = new URL(url)
+    return u.hostname ? u.hostname.replace(/^www\./, '') : url
+  } catch {
+    return url
+  }
+}
+
+/** Each priority's tally marks: low one, medium two, high three, urgent four. */
+export const TALLY: Record<TaskPriority, number> = { low: 1, medium: 2, high: 3, urgent: 4 }
 const RANK: Record<TaskPriority, number> = { urgent: 0, high: 1, medium: 2, low: 3 }
 
 /** The column a task shows in: done ones in the Done column, others in theirs (or the first). */
