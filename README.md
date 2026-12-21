@@ -62,7 +62,7 @@ npm install
 npm run dev            # live-reloading desktop app with its own data (.dev-data/)
 npm run typecheck && npm test
 npm run dist:desktop   # dist/Notes-<version>.dmg, -mac.zip, Notes-Setup-<version>.exe
-npm run dist:linux     # dist/Notes-<version>-x86_64.flatpak and -aarch64.flatpak (needs colima + docker)
+npm run dist:linux     # dist/Notes-<version>-x86_64.flatpak (needs colima + docker)
 npm run android        # dist/Notes-<version>.apk, signed (needs the Android SDK and Java 21)
 npm run android:install  # …and installs it on the connected phone or emulator
 npm run release        # publishes a GitHub release with those files and the CHANGELOG section

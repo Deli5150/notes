@@ -74,8 +74,8 @@ features and build commands.
   desktop the editor's own format keys are off (setup.ts MENU_KEYS) so a moved shortcut really moves.
 - Titles: desktop/native/titles.swift (Apple's on-device model) is built by scripts/native.mjs into
   desktop/bin/notes-titles and shipped as an extraResource on the Mac.
-- Linux (2026-12-21): Flatpaks for x86_64 and aarch64 (`npm run dist:linux`, scripts/linux.mjs →
-  dist/Notes-<v>-<arch>.flatpak; release.mjs attaches them). flatpak-builder needs Linux, so it runs
+- Linux (2026-12-21): a Flatpak for x86_64 only (user's choice; `npm run dist:linux`, scripts/linux.mjs →
+  dist/Notes-<v>-x86_64.flatpak; release.mjs attaches it; `-- --arm64` builds an aarch64 one for testing). flatpak-builder needs Linux, so it runs
   in a Colima VM of its own (profile `notes`, 15 GB cap: an uncapped VM once filled the Mac's disk;
   don't touch the `default` profile, another project uses it), aarch64 natively and x86_64 under
   Rosetta, where bubblewrap can't mount: FLATPAK_BWRAP=scripts/flatpak/bwrap-nosandbox.sh for that
