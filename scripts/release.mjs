@@ -26,6 +26,8 @@ const names = [
   `Notes-${version}-mac.zip`,
   `Notes-Setup-${version}.exe`,
   `Notes-${version}-x86_64.AppImage`,
+  `Notes-${version}-x86_64.flatpak`,
+  `Notes-${version}-aarch64.flatpak`,
   `Notes-${version}.apk`,
   `Notes-${version}.ipa`
 ]

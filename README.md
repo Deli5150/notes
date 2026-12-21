@@ -2,7 +2,7 @@
 
 # Delta Notes
 
-Delta Notes is a notes app with an Arc-inspired look, for **macOS**, **Windows** and **Android** (Android is an early version): folders and tags, checklists and tables, sketches and recordings, locked notes, Math Notes, fourteen colour themes, Sync with Google, and importing from the other notes apps.
+Delta Notes is a notes app with an Arc-inspired look, for **macOS**, **Windows**, **Linux** (Flatpak) and **Android** (Android is an early version): folders and tags, checklists and tables, sketches and recordings, locked notes, Math Notes, fourteen colour themes, Sync with Google, and importing from the other notes apps.
 
 **[Download the latest release](https://github.com/Deli5150/notes/releases/latest)** · [Website](https://deli5150.github.io/notes/) · [Report a bug or request a feature](https://github.com/Deli5150/notes/issues/new/choose)
 
@@ -62,6 +62,7 @@ npm install
 npm run dev            # live-reloading desktop app with its own data (.dev-data/)
 npm run typecheck && npm test
 npm run dist:desktop   # dist/Notes-<version>.dmg, -mac.zip, Notes-Setup-<version>.exe
+npm run dist:linux     # dist/Notes-<version>-x86_64.flatpak and -aarch64.flatpak (needs colima + docker)
 npm run android        # dist/Notes-<version>.apk, signed (needs the Android SDK and Java 21)
 npm run android:install  # …and installs it on the connected phone or emulator
 npm run release        # publishes a GitHub release with those files and the CHANGELOG section

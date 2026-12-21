@@ -14,6 +14,7 @@
 - Days, times, statuses and repeats are picked from rounded menus with a round mini calendar, instead of the system's square pickers
 - Pinned folders with more than two subfolders fold them into the one you're in and a stack button that opens them all
 - Android: Settings is at the top left, and Recently Deleted and Feedback sit at the bottom, across from the sync status
+- Linux: Delta Notes comes as a Flatpak for x86_64 and ARM64 PCs. Install it with `flatpak install Notes-1.0.10-x86_64.flatpak` (Flathub is needed for its runtime). It doesn't update itself yet: download the new Flatpak from the release
 
 ## [1.0.10-beta.6] - 2026-12-18
 

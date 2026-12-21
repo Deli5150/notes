@@ -38,6 +38,12 @@ app.whenReady().then(async () => {
   execFileSync('/usr/bin/iconutil', ['-c', 'icns', set, '-o', a('desktop/build/icon.icns')])
   fs.rmSync(set, { recursive: true, force: true })
 
+  // Linux (AppImage, Flatpak): one PNG per size, named the way electron-builder reads them;
+  // Flatpak refuses icons over 512px, so the 1024px icon.png can't be used there.
+  const linux = a('desktop/build/icons')
+  fs.rmSync(linux, { recursive: true, force: true })
+  for (const s of [16, 32, 48, 64, 128, 256, 512]) await render(win, s, path.join(linux, `${s}x${s}.png`), 0.0977)
+
   // Android: an adaptive icon (the note on its own, inside the 66dp safe zone of 108dp, over the
   // background colour), plus square and round icons for older launchers.
   const bg = /<rect width="1024" height="1024" fill="(#[0-9a-f]{6})"\/>/i.exec(svg)?.[1] ?? '#2b2b2d'
