@@ -121,9 +121,15 @@
       "artifactName": "${productName}-${version}-${arch}.${ext}"
     },
     "flatpak": {
-      "runtimeVersion": "24.08",
-      "baseVersion": "24.08",
+      "runtimeVersion": "25.08",
+      "baseVersion": "25.08",
       "artifactName": "${productName}-${version}-${arch}.${ext}",
+      "files": [
+        [
+          "build/linux/app.notes.desktop.metainfo.xml",
+          "/share/metainfo/app.notes.desktop.metainfo.xml"
+        ]
+      ],
       "finishArgs": [
         "--socket=wayland",
         "--socket=x11",

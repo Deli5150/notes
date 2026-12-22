@@ -34,10 +34,10 @@ for (const arch of arches) {
     '--context', 'colima-notes', 'run', '--rm', '--privileged', '--platform', platform,
     '-v', `${root}:/src`, '-v', `notes-flatpak-${v}:/root/.local/share/flatpak`, '-v', `notes-cache-${v}:/root/.cache`,
     ...(v === 'x64' ? ['-e', 'FLATPAK_BWRAP=/src/scripts/flatpak/bwrap-nosandbox.sh'] : []),
-    '-w', '/src/desktop', 'node:22-bookworm', 'bash', '-c',
+    '-w', '/src/desktop', 'node:22-trixie', 'bash', '-c',
     [
       'set -e',
-      'apt-get update -qq && apt-get install -y -qq flatpak flatpak-builder elfutils >/dev/null 2>&1',
+      'apt-get update -qq && apt-get install -y -qq flatpak flatpak-builder elfutils appstream-compose >/dev/null 2>&1',
       'flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo',
       `npx electron-builder --linux flatpak ${arch}`
     ].join('\n')

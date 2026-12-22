@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The Flatpak's app listing (AppStream), what software centres like Bazaar and GNOME Software
+     show: name, summary, licence, screenshots, age rating. Copied in by desktop/package.json
+     flatpak.files. Add a <release> for each version. -->
+<component type="desktop-application">
+  <id>app.notes.desktop</id>
+  <name>Delta Notes</name>
+  <summary>Notes, tasks, a board and reminders, with Google sync</summary>
+  <developer id="io.github.deli5150">
+    <name>Deli5150</name>
+  </developer>
+  <metadata_license>MIT</metadata_license>
+  <project_license>MIT</project_license>
+  <launchable type="desktop-id">app.notes.desktop.desktop</launchable>
+  <url type="homepage">https://github.com/Deli5150/notes</url>
+  <url type="bugtracker">https://github.com/Deli5150/notes/issues</url>
+  <url type="vcs-browser">https://github.com/Deli5150/notes</url>
+  <description>
+    <p>Delta Notes is a notes app for your thoughts, lists and pictures, with tasks and a board alongside.</p>
+    <ul>
+      <li>Rich notes with headings that fold, checklists, tags, pictures, drawings, recordings and links</li>
+      <li>Pinned folders, subfolders and Smart Folders, plus locked notes</li>
+      <li>Tasks with a calendar, reminders and repeats, and a kanban board</li>
+      <li>Quick Note and Quick Task from anywhere with a keyboard shortcut</li>
+      <li>Sync through your own Google Drive, and imports from other notes apps</li>
+    </ul>
+  </description>
+  <screenshots>
+    <screenshot type="default">
+      <caption>A note</caption>
+      <image>https://raw.githubusercontent.com/Deli5150/notes/main/docs/screenshots/desktop-light.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Dark theme</caption>
+      <image>https://raw.githubusercontent.com/Deli5150/notes/main/docs/screenshots/desktop-dark.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Tasks</caption>
+      <image>https://raw.githubusercontent.com/Deli5150/notes/main/docs/screenshots/desktop-tasks.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Drawing on a canvas</caption>
+      <image>https://raw.githubusercontent.com/Deli5150/notes/main/docs/screenshots/desktop-canvas.png</image>
+    </screenshot>
+  </screenshots>
+  <categories>
+    <category>Office</category>
+    <category>Utility</category>
+  </categories>
+  <keywords>
+    <keyword>notes</keyword>
+    <keyword>tasks</keyword>
+    <keyword>todo</keyword>
+    <keyword>kanban</keyword>
+    <keyword>reminders</keyword>
+  </keywords>
+  <content_rating type="oars-1.1"/>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </supports>
+  <releases>
+    <release version="1.0.10" date="2026-12-20">
+      <description>
+        <p>Tasks with a calendar and reminders, a kanban board, Quick Task from anywhere, and the first Linux version.</p>
+      </description>
+    </release>
+  </releases>
+</component>

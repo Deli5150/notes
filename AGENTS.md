@@ -84,7 +84,7 @@ features and build commands.
   NOTES_SHOTS. Closing the window keeps Notes running, like the Mac (main.cjs `staysOpen`), so the
   Quick Note / Quick Task shortcuts and reminders still work; a tray icon (`createTray`, needs
   org.kde.StatusNotifierWatcher in finishArgs) opens or quits it. Icons: desktop/build/icons (≤512px, from `npm run icons`); `desktopName`
-  app.notes.desktop.desktop matches the window to its launcher. No in-app updates (inApp false).
+  app.notes.desktop.desktop matches the window to its launcher. No in-app updates (inApp false). Runtime 25.08 (older ones show "Stopped Receiving Core Updates" in software centres; move up when Flathub's Electron BaseApp does). The listing (name Delta Notes, licence, screenshots, age rating) is desktop/build/linux/app.notes.desktop.metainfo.xml, put in by `flatpak.files`: add a `<release>` there for each version. It needs flatpak-builder 1.4's `appstreamcli compose`, so the build container is node:22-trixie (bookworm's 1.2 fails).
 - Android (started 2026-11-22): Capacitor 8 around the same web build (`capacitor.config.ts`,
   webDir desktop/web; `android/` is committed). `npm run android` → signed dist/Notes-<v>.apk
   (scripts/android.mjs; Java 21 from Homebrew openjdk@21; key in credentials/, passwords as
