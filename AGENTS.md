@@ -56,8 +56,8 @@ features and build commands.
   dropdown (All Notes / Quick Notes / Unfiled / Smart Folders / Tags / Recently Deleted), then
   the note list. The note is a raised card on the theme-tinted canvas; its toolbar is inside the
   card. Inter is the UI font. Keep the window controls clear: macOS traffic lights (sidebar top
-  left, 76px; toolbar left 80px when the sidebar is hidden), Windows caption buttons (40px strip
-  above the card, `titleBarOverlay` height 40).
+  left, 76px; toolbar left 80px when the sidebar is hidden), Windows and Linux caption buttons (40px strip
+  above the card, `titleBarOverlay` height 40, main.cjs `captionOverlay`; without it Linux had none).
 - Themes (`src/lib/themes.ts`): CSS variables on `<html>`, light + dark per theme. The sidebar is
   see-through (macOS vibrancy, Windows 11 Mica) when `translucent` is on. A theme with `style`
   (Nothing, Pixel) also sets `<html data-style>`, and app.css's "Theme looks" section changes its
@@ -81,7 +81,9 @@ features and build commands.
   Rosetta, where bubblewrap can't mount: FLATPAK_BWRAP=scripts/flatpak/bwrap-nosandbox.sh for that
   build. Test the aarch64 one (x86_64 can't run under Rosetta) by installing it in a
   debian:bookworm-slim arm64 container and running it as a non-root user under xvfb-run with
-  NOTES_SHOTS. Icons: desktop/build/icons (≤512px, from `npm run icons`); `desktopName`
+  NOTES_SHOTS. Closing the window keeps Notes running, like the Mac (main.cjs `staysOpen`), so the
+  Quick Note / Quick Task shortcuts and reminders still work; a tray icon (`createTray`, needs
+  org.kde.StatusNotifierWatcher in finishArgs) opens or quits it. Icons: desktop/build/icons (≤512px, from `npm run icons`); `desktopName`
   app.notes.desktop.desktop matches the window to its launcher. No in-app updates (inApp false).
 - Android (started 2026-11-22): Capacitor 8 around the same web build (`capacitor.config.ts`,
   webDir desktop/web; `android/` is committed). `npm run android` → signed dist/Notes-<v>.apk

@@ -35,6 +35,7 @@
       "ai.cjs",
       "google.json",
       "web/**",
+      "build/icons/64x64.png",
       "package.json"
     ],
     "artifactName": "${productName}-${version}-${arch}.${ext}",
@@ -133,7 +134,8 @@
         "--share=network",
         "--filesystem=home",
         "--talk-name=org.freedesktop.Notifications",
-        "--talk-name=org.freedesktop.secrets"
+        "--talk-name=org.freedesktop.secrets",
+        "--talk-name=org.kde.StatusNotifierWatcher"
       ]
     },
     "publish": null,

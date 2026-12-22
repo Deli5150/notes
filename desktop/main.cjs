@@ -1,4 +1,4 @@
-const { app, BrowserWindow, dialog, globalShortcut, ipcMain, Menu, nativeTheme, net, Notification, powerMonitor, protocol, safeStorage, session, shell, systemPreferences } = require('electron')
+const { app, BrowserWindow, dialog, globalShortcut, ipcMain, Menu, nativeTheme, net, Notification, powerMonitor, protocol, safeStorage, session, shell, systemPreferences, Tray } = require('electron')
 const { execFile } = require('node:child_process')
 const fs = require('node:fs')
 const os = require('node:os')
@@ -19,6 +19,11 @@ const ATTACHMENTS = () => path.join(app.getPath('userData'), 'attachments')
 const TOUCH_ID = () => path.join(app.getPath('userData'), 'touchid.bin')
 const DEV_URL = process.env.NOTES_DEV_URL
 const isMac = process.platform === 'darwin'
+const isLinux = process.platform === 'linux'
+// Closing the window keeps Notes running here, so the Quick Note / Quick Task shortcuts and
+// reminders still work: the Mac reopens it from the Dock, Linux from its tray icon (or by opening
+// Notes again). Quit (Ctrl+Q, File menu, tray) really quits.
+const staysOpen = isMac || isLinux
 
 protocol.registerSchemesAsPrivileged([
   { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } },
@@ -30,6 +35,9 @@ if (!app.requestSingleInstanceLock()) app.exit(0)
 let win = null
 
 /** Windows 11 22H2+ has Mica, which the see-through sidebar uses. */
+// Windows and Linux hide the title bar and draw their own caption buttons (minimise, maximise,
+// close) over the page's 40px strip (app.css .is-win32/.is-linux); the Mac has traffic lights.
+const captionOverlay = process.platform === 'win32' || process.platform === 'linux'
 const translucency = isMac || (process.platform === 'win32' && Number(os.release().split('.')[2]) >= 22621)
 
 function serve() {
@@ -80,7 +88,7 @@ function createWindow() {
     backgroundColor: translucency ? '#00000000' : '#ffffff',
     titleBarStyle: 'hidden',
     trafficLightPosition: { x: 16, y: 15 },
-    titleBarOverlay: process.platform === 'win32' ? { color: '#00000000', symbolColor: '#666666', height: 40 } : undefined,
+    titleBarOverlay: captionOverlay ? { color: '#00000000', symbolColor: '#666666', height: 40 } : undefined,
     vibrancy: isMac ? 'sidebar' : undefined,
     visualEffectState: 'followWindow',
     backgroundMaterial: process.platform === 'win32' && translucency ? 'mica' : undefined,
@@ -111,11 +119,10 @@ function createWindow() {
   win.webContents.on('before-input-event', (e, input) => onKey(e, input, 'main'))
   win.on('closed', () => {
     win = null
-    if (!isMac) app.quit()
+    if (!staysOpen) app.quit()
   })
   win.on('close', (e) => {
-    // On a Mac, closing the window keeps Notes running (reopen it from the Dock), like Apple Notes.
-    if (isMac && !app.isQuitting) {
+    if (staysOpen && !app.isQuitting) {
       e.preventDefault()
       win.hide()
     }
@@ -898,10 +905,12 @@ ipcMain.on('chrome', (_e, c) => {
   if (!win) return
   nativeTheme.themeSource = c.dark ? 'dark' : 'light'
   if (isMac) win.setVibrancy(c.translucent ? 'sidebar' : null)
-  if (process.platform === 'win32') {
+  if (captionOverlay) {
     try {
       win.setTitleBarOverlay({ color: '#00000000', symbolColor: c.fg, height: 40 })
     } catch {}
+  }
+  if (process.platform === 'win32') {
     if (translucency) win.setBackgroundMaterial(c.translucent ? 'mica' : 'none')
   }
   if (!c.translucent || !translucency) win.setBackgroundColor(c.bg)
@@ -1065,8 +1074,30 @@ app.on('activate', showWindow)
 app.on('before-quit', () => (app.isQuitting = true))
 app.on('will-quit', () => globalShortcut.unregisterAll())
 app.on('window-all-closed', () => {
-  if (!isMac) app.quit()
+  if (!staysOpen) app.quit()
 })
+
+// Linux: with the window closed, the tray icon opens Notes again or quits it.
+let tray = null
+function createTray() {
+  try {
+    tray = new Tray(path.join(__dirname, 'build', 'icons', '64x64.png'))
+  } catch {
+    return
+  }
+  tray.setToolTip('Notes')
+  tray.setContextMenu(
+    Menu.buildFromTemplate([
+      { label: 'Open Notes', click: showWindow },
+      { label: 'New Note', click: () => send('new-note') },
+      { label: 'Quick Note', click: () => showFloat() },
+      { label: 'Quick Task', click: () => showTask() },
+      { type: 'separator' },
+      { label: 'Quit Notes', click: () => app.quit() }
+    ])
+  )
+  tray.on('click', showWindow)
+}
 
 app.whenReady().then(() => {
   powerMonitor.on('resume', checkReminders)
@@ -1090,6 +1121,7 @@ app.whenReady().then(() => {
       ])
     )
   createWindow()
+  if (isLinux) createTray()
   updater.startUpdater((status) => win?.webContents.send('update:status', status))
   if (process.env.NOTES_SHOTS) void screenshots(process.env.NOTES_SHOTS)
 })
