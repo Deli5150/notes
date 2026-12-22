@@ -2,7 +2,6 @@
   "name": "notes",
   "productName": "Notes",
   "version": "1.0.10",
-  "desktopName": "app.notes.desktop.desktop",
   "description": "Notes for your thoughts, lists and pictures",
   "author": "Deli5150",
   "license": "MIT",
@@ -35,7 +34,6 @@
       "ai.cjs",
       "google.json",
       "web/**",
-      "build/icons/64x64.png",
       "package.json"
     ],
     "artifactName": "${productName}-${version}-${arch}.${ext}",
@@ -103,46 +101,20 @@
           "arch": [
             "x64"
           ]
-        },
-        {
-          "target": "flatpak",
-          "arch": [
-            "x64"
-          ]
         }
       ],
-      "icon": "build/icons",
+      "icon": "build/icon.png",
       "category": "Office",
       "synopsis": "Notes for your thoughts, lists and pictures",
-      "description": "Delta Notes: notes, tasks, a board and reminders, with Google sync.",
-      "syncDesktopName": true
+      "description": "A notes app inspired by Apple Notes, with Google sync.",
+      "desktop": {
+        "entry": {
+          "StartupWMClass": "Notes"
+        }
+      }
     },
     "appImage": {
       "artifactName": "${productName}-${version}-${arch}.${ext}"
-    },
-    "flatpak": {
-      "runtimeVersion": "25.08",
-      "baseVersion": "25.08",
-      "artifactName": "${productName}-${version}-${arch}.${ext}",
-      "files": [
-        [
-          "build/linux/app.notes.desktop.metainfo.xml",
-          "/share/metainfo/app.notes.desktop.metainfo.xml"
-        ]
-      ],
-      "finishArgs": [
-        "--socket=wayland",
-        "--socket=x11",
-        "--share=ipc",
-        "--device=dri",
-        "--device=all",
-        "--socket=pulseaudio",
-        "--share=network",
-        "--filesystem=home",
-        "--talk-name=org.freedesktop.Notifications",
-        "--talk-name=org.freedesktop.secrets",
-        "--talk-name=org.kde.StatusNotifierWatcher"
-      ]
     },
     "publish": null,
     "electronLanguages": [

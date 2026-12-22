@@ -13,7 +13,6 @@
     "test": "tsx --test --experimental-test-module-mocks tests/*.test.ts",
     "desktop": "node scripts/desktop.mjs && cd desktop && npx electron .",
     "dist:desktop": "node scripts/desktop.mjs --mac --win",
-    "dist:linux": "node scripts/linux.mjs",
     "android": "node scripts/android.mjs",
     "android:install": "node scripts/android.mjs --install",
     "release": "node scripts/release.mjs",
