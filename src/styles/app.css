@@ -1746,7 +1746,7 @@ select {
 
 .cd-head {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 10px;
   padding: 16px 14px 10px 20px;
 }
@@ -1756,6 +1756,7 @@ select {
   min-width: 0;
   font: inherit;
   font-size: 19px;
+  line-height: 26px;
   font-weight: 700;
   background: none;
   border: none;
@@ -1763,6 +1764,15 @@ select {
   color: var(--text);
   padding: 4px 6px;
   border-radius: 7px;
+}
+
+.cd-head > .task-check {
+  margin-top: 8px;
+}
+
+.cd-head > .tb-btn {
+  margin-top: 3px;
+  flex: none;
 }
 
 .cd-title:focus {
@@ -2556,6 +2566,9 @@ select {
 }
 
 .task-edit-title {
+  height: auto;
+  padding: 5px 10px;
+  line-height: 18px;
   font-weight: 600;
 }
 
@@ -5447,13 +5460,24 @@ body.is-float-window {
 
 .task-form-head {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 10px;
+}
+
+/* Task titles wrap and grow downwards (TitleField.tsx). Checks and flags beside them line up
+   with the first line. */
+.title-field {
+  display: block;
+  resize: none;
+  overflow: hidden;
+  font: inherit;
+  word-break: break-word;
 }
 
 .task-form-check {
   width: 18px;
   height: 18px;
+  margin-top: 3px;
   flex: none;
   border-radius: 50%;
   border: 1.5px solid var(--dim);
@@ -5462,7 +5486,9 @@ body.is-float-window {
 .task-form-title {
   flex: 1;
   min-width: 0;
+  padding: 0;
   font-size: 17px;
+  line-height: 24px;
   font-weight: 600;
   background: none;
   border: none;
@@ -5473,6 +5499,7 @@ body.is-float-window {
 .task-form-flag {
   width: 28px;
   height: 28px;
+  margin-top: -2px;
   border-radius: 8px;
   display: grid;
   place-items: center;
@@ -5710,6 +5737,47 @@ body.is-float-window {
   font-size: 12.5px;
   color: var(--faint);
   max-width: 220px;
+}
+
+/* The Alarm switch at the top of the Remind Me dropdown (Pickers.tsx TimeMenu). */
+.drop-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 4px 4px 4px 8px;
+  border-radius: 8px;
+  text-align: left;
+  color: var(--text);
+  font-size: 13px;
+}
+
+.drop-toggle:hover {
+  background: var(--hover);
+}
+
+.drop-toggle-icon {
+  flex: none;
+  color: var(--dim);
+}
+
+.drop-toggle-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.drop-toggle-hint {
+  font-size: 11.5px;
+  color: var(--dim);
+}
+
+.drop-toggle-switch {
+  display: inline-block;
+  flex: none;
 }
 
 .drop-time {

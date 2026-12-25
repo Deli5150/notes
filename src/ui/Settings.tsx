@@ -730,6 +730,11 @@ function TasksPage() {
             Send a Test
           </button>
         </Row>
+        <Row label="Alarms" sub={isAndroid ? 'Turn on Alarm in a reminder to have it ring, at alarm volume and through silent mode.' : 'Turn on Alarm in a reminder to have it ring until you click the notification or come back to Notes.'}>
+          <button className="btn" onClick={() => void testReminder(true)}>
+            Test Alarm
+          </button>
+        </Row>
       </Group>
       {GOOGLE_TASKS && working && !isAndroid && <div className="set-note">Finish signing in in your browser, then come back here.</div>}
     </>

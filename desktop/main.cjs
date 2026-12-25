@@ -109,6 +109,8 @@ function createWindow() {
   })
   win.webContents.on('context-menu', (_e, params) => contextMenu(params, win))
   win.webContents.on('before-input-event', (e, input) => onKey(e, input, 'main'))
+  // Coming back to Notes answers a ringing alarm.
+  win.on('focus', () => alarm(false))
   win.on('closed', () => {
     win = null
     if (!isMac) app.quit()
@@ -1012,13 +1014,29 @@ let reminded = null
 let remindTimer = null
 const shown = new Set()
 
-function showReminder({ title, body, day }) {
-  if (process.env.NOTES_SHOTS) console.log(`[reminder] ${title} · ${body}`)
+// Alarm on (Task.alarm): the main window plays the alarm sound (src/lib/alarm.ts; hidden windows
+// still play audio) until the notification is clicked, closed or its Stop pressed, or Notes comes
+// to the front. Without a window (closed on Windows) it's just the notification.
+function alarm(on) {
+  if (mainAlive()) win.webContents.send('menu', 'alarm', on ? 'start' : 'stop')
+}
+
+function showReminder({ title, body, day, alarm: rings }) {
+  if (process.env.NOTES_SHOTS) console.log(`[reminder] ${title} · ${body}${rings ? ' · alarm' : ''}`)
+  if (rings) alarm(true)
   if (!Notification.isSupported()) return
-  const n = new Notification({ title: title || 'Reminder', body, silent: false, urgency: 'critical', timeoutType: 'never' })
+  const n = new Notification({ title: title || 'Reminder', body, silent: Boolean(rings), urgency: 'critical', timeoutType: 'never', ...(rings && isMac ? { actions: [{ type: 'button', text: 'Stop' }] } : {}) })
   shown.add(n)
-  n.on('click', () => (day ? send('tasks', day) : showWindow()))
-  n.on('close', () => shown.delete(n))
+  n.on('click', () => {
+    if (rings) alarm(false)
+    if (day) send('tasks', day)
+    else showWindow()
+  })
+  n.on('action', () => alarm(false))
+  n.on('close', () => {
+    shown.delete(n)
+    if (rings) alarm(false)
+  })
   n.show()
 }
 
@@ -1056,7 +1074,7 @@ ipcMain.on('reminders:set', (_e, list) => {
   checkReminders()
 })
 // A reminder to try out notifications (Settings → Tasks → Test Reminder).
-ipcMain.on('reminders:test', () => showReminder({ title: 'Reminders are on', body: 'Notes will remind you like this when a task is due.', day: null }))
+ipcMain.on('reminders:test', (_e, rings) => showReminder(rings ? { title: 'Alarms are on', body: 'A reminder with Alarm on rings like this.', day: null, alarm: true } : { title: 'Reminders are on', body: 'Notes will remind you like this when a task is due.', day: null }))
 
 // ── App ──────────────────────────────────────────────────────────────────────────────────────
 

@@ -238,6 +238,8 @@ export interface Task {
   date?: string | null
   /** A reminder at this time (HH:MM) on its day. */
   time?: string | null
+  /** The reminder rings: an alarm sound (Android: at alarm volume, through silent mode). */
+  alarm?: boolean
   repeat?: TaskRepeat | null
   flagged?: boolean
   priority?: TaskPriority | null

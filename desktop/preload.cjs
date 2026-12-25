@@ -21,7 +21,7 @@ contextBridge.exposeInMainWorld('notesApp', {
   linkPreview: (url) => ipcRenderer.invoke('link-preview', url),
   closeWindow: () => ipcRenderer.send('close-window'),
   setReminders: (list) => ipcRenderer.send('reminders:set', list),
-  testReminder: () => ipcRenderer.send('reminders:test'),
+  testReminder: (alarm) => ipcRenderer.send('reminders:test', Boolean(alarm)),
   setCanvasOpen: (on) => ipcRenderer.send('canvas:open', on),
   onCanvasKey: (cb) => {
     const listener = (_e, key) => cb(key)

@@ -1,4 +1,4 @@
-import { Bell, CalendarDays, ChevronDown, Flag, Link2, Repeat, Signal, Tag, X } from 'lucide-react'
+import { AlarmClock, Bell, CalendarDays, ChevronDown, Flag, Link2, Repeat, Signal, Tag, X } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { allowReminders } from '../lib/reminders'
@@ -11,6 +11,7 @@ import { useUi } from '../lib/ui'
 import { startWindowSync } from '../lib/windows'
 import { openDialog, OverlayHost, toast } from './overlays'
 import { DateMenu, Drop, DropItem, LinkMenu, Tally, TimeMenu } from './Pickers'
+import { TitleField } from './TitleField'
 
 // Making a task in one go: the Quick Task panel (⌃⌘T from anywhere on the desktop, a window of its
 // own made by desktop/main.cjs createTaskWin) and the same form as a dialog in the app (the big
@@ -38,6 +39,7 @@ export function TaskForm({ day: startDay, onDone, onCancel, panel }: { day?: str
   const [notes, setNotes] = useState('')
   const [day, setDay] = useState<string | null>(startDay ?? null)
   const [time, setTime] = useState('')
+  const [alarm, setAlarm] = useState(false)
   const [repeat, setRepeat] = useState<TaskRepeat | ''>('')
   const [priority, setPriority] = useState<TaskPriority | ''>('')
   const [flagged, setFlagged] = useState(false)
@@ -45,7 +47,7 @@ export function TaskForm({ day: startDay, onDone, onCancel, panel }: { day?: str
   const [link, setLink] = useState<string | null>(null)
   const [open, setOpen] = useState<Open>(null)
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
-  const input = useRef<HTMLInputElement>(null)
+  const input = useRef<HTMLTextAreaElement>(null)
 
   useEffect(() => input.current?.focus(), [])
 
@@ -62,6 +64,7 @@ export function TaskForm({ day: startDay, onDone, onCancel, panel }: { day?: str
       notes: notes.trim() ? notes : undefined,
       date: day,
       time: day && time ? time : null,
+      alarm: day && time && alarm ? true : undefined,
       repeat: day && repeat ? repeat : null,
       priority: priority || null,
       flagged: flagged || undefined,
@@ -99,6 +102,8 @@ export function TaskForm({ day: startDay, onDone, onCancel, panel }: { day?: str
     drop = (
       <TimeMenu
         value={time || null}
+        alarm={alarm}
+        onAlarm={setAlarm}
         onPick={(t, done = true) => {
           setTime(t ?? '')
           if (done) close()
@@ -175,19 +180,7 @@ export function TaskForm({ day: startDay, onDone, onCancel, panel }: { day?: str
     >
       <div className="task-form-head">
         <span className="task-form-check" />
-        <input
-          ref={input}
-          className="task-form-title"
-          value={title}
-          placeholder="New task"
-          onChange={(e) => setTitle(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && !e.metaKey && !e.ctrlKey) {
-              e.preventDefault()
-              add()
-            }
-          }}
-        />
+        <TitleField ref={input} className="task-form-title" value={title} placeholder="New task" enterKeyHint="done" onChange={setTitle} onEnter={add} />
         <button className={`task-form-flag${flagged ? ' is-on' : ''}`} title={flagged ? 'Flagged' : 'Flag'} onClick={() => setFlagged(!flagged)}>
           <Flag size={15} fill={flagged ? 'currentColor' : 'none'} />
         </button>
@@ -196,7 +189,7 @@ export function TaskForm({ day: startDay, onDone, onCancel, panel }: { day?: str
 
       <div className="task-form-picks">
         <Pick open={open === 'date'} onClick={(e) => toggle('date', e)} icon={<CalendarDays size={14} />} text={day ? dayLabel(day) : 'Date'} set={Boolean(day)} />
-        {day && <Pick open={open === 'time'} onClick={(e) => toggle('time', e)} icon={<Bell size={14} />} text={time ? timeLabel(time) : 'Remind Me'} set={Boolean(time)} />}
+        {day && <Pick open={open === 'time'} onClick={(e) => toggle('time', e)} icon={time && alarm ? <AlarmClock size={14} /> : <Bell size={14} />} text={time ? timeLabel(time) : 'Remind Me'} set={Boolean(time)} />}
         {day && <Pick open={open === 'repeat'} onClick={(e) => toggle('repeat', e)} icon={<Repeat size={14} />} text={repeat ? (REPEATS.find(([r]) => r === repeat)?.[1] ?? 'Repeat') : 'Repeat'} set={Boolean(repeat)} />}
         <Pick open={open === 'priority'} onClick={(e) => toggle('priority', e)} icon={prio ? <Tally priority={prio[0]} color={colorHex(prio[2])} /> : <Signal size={14} />} text={prio ? prio[1] : 'Priority'} set={Boolean(prio)} color={prio ? colorHex(prio[2]) : undefined} />
         <Pick open={open === 'labels'} onClick={(e) => toggle('labels', e)} icon={<Tag size={14} />} text={mine.length ? mine.map((l) => l.name).join(', ') : 'Labels'} set={mine.length > 0} />

@@ -1,4 +1,4 @@
-import { Bell, Check, ChevronRight, Flag, Link2, ListChecks, Maximize2, Plus, Repeat, Trash2 } from 'lucide-react'
+import { AlarmClock, Bell, Check, ChevronRight, Flag, Link2, ListChecks, Maximize2, Plus, Repeat, Trash2 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { allowReminders } from '../lib/reminders'
 import { isPhone } from '../lib/phone'
@@ -10,6 +10,7 @@ import { useUi } from '../lib/ui'
 import { toast } from './overlays'
 import { openCard } from './Board'
 import { DateField, RepeatField, Tally, TimeField } from './Pickers'
+import { TitleField } from './TitleField'
 
 // The pieces of Tasks shared by the sidebar's list and the calendar's day list: adding a task, a
 // task's row (tick, flag, open in place) and its editor.
@@ -178,7 +179,7 @@ export function TaskRow({ task, showDate }: { task: Task; showDate?: boolean }) 
               {showDate && task.date && <span className={overdue ? 'is-overdue' : ''}>{dayLabel(task.date)}</span>}
               {task.time && (
                 <span>
-                  <Bell size={11} /> {timeLabel(task.time)}
+                  {task.alarm ? <AlarmClock size={11} /> : <Bell size={11} />} {timeLabel(task.time)}
                 </span>
               )}
               {task.repeat && (
@@ -209,12 +210,14 @@ function TaskEditor({ task, onDone }: { task: Task; onDone: () => void }) {
   }
   return (
     <div className="task-editor">
-      <input className="field task-edit-title" value={task.title} placeholder="Title" autoFocus onChange={(e) => set({ title: e.target.value })} onKeyDown={(e) => (e.key === 'Enter' || e.key === 'Escape') && onDone()} />
+      <TitleField className="field task-edit-title" value={task.title} placeholder="Title" autoFocus enterKeyHint="done" onChange={(title) => set({ title })} onEnter={onDone} onKeyDown={(e) => e.key === 'Escape' && onDone()} />
       <textarea className="field task-edit-notes" value={task.notes ?? ''} placeholder="Notes" rows={2} onChange={(e) => set({ notes: e.target.value || undefined })} />
       <div className="task-edit-row">
         <DateField value={task.date ?? null} onChange={(d) => set({ date: d, ...(d ? {} : { time: null, repeat: null }) })} />
         <TimeField
           value={task.time ?? null}
+          alarm={task.alarm}
+          onAlarm={(on) => set({ alarm: on || undefined })}
           disabled={!task.date}
           title={task.date ? 'Remind me at' : 'Pick a day first'}
           onChange={(t) => {

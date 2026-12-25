@@ -45,9 +45,9 @@ export interface DesktopBridge {
   openExternal(url: string): void
   closeWindow(): void
   /** The coming reminders; main shows each as a system notification at its time (clicking one sends the "tasks" command with its day). */
-  setReminders?(list: Array<{ key: string; at: number; title: string; body: string; day: string }>): void
+  setReminders?(list: Array<{ key: string; at: number; title: string; body: string; day: string; alarm: boolean }>): void
   /** Shows a sample reminder now. */
-  testReminder?(): void
+  testReminder?(alarm?: boolean): void
   /** A canvas is open: the menu's ⌘ shortcuts (undo, select all, duplicate…) go to it instead. */
   setCanvasOpen(on: boolean): void
   onCanvasKey(cb: (key: { key: string; code: string; metaKey: boolean; ctrlKey: boolean; shiftKey: boolean; altKey: boolean }) => void): () => void

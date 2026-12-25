@@ -1,4 +1,4 @@
-import { Archive, ArchiveRestore, Bell, CalendarDays, Check, ChevronRight, Copy, ExternalLink, Filter, Flag, ImagePlus, ImageUp, ListChecks, MoreHorizontal, Plus, Repeat, Search, Tag, Trash2, X } from 'lucide-react'
+import { AlarmClock, Archive, ArchiveRestore, Bell, CalendarDays, Check, ChevronRight, Copy, ExternalLink, Filter, Flag, ImagePlus, ImageUp, ListChecks, MoreHorizontal, Plus, Repeat, Search, Tag, Trash2, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { attachmentSrcSync, attachmentUrl, putBlob } from '../lib/attachments'
 import { isPhone } from '../lib/phone'
@@ -11,6 +11,7 @@ import type { Task, TaskColumn, TaskPriority } from '../lib/types'
 import { confirm, menuUnder, openDialog, prompt, showMenu, toast, type MenuItem } from './overlays'
 import { TaskBadges } from './TaskParts'
 import { DateField, RepeatField, SelectField, Tally, TimeField } from './Pickers'
+import { TitleField } from './TitleField'
 
 // The Board: tasks as cards in columns (kanban). Columns (settings.taskColumns, synced) can be
 // added, renamed, coloured, given a work-in-progress limit, made the Done column, sorted,
@@ -368,7 +369,7 @@ function Card({ task, dragging, onPress }: { task: Task; dragging?: boolean; onP
           <div className="card-task-meta">
             {task.date && (
               <span className={`card-due${overdue ? ' is-overdue' : task.date === today() ? ' is-today' : ''}`}>
-                {task.time ? <Bell size={11} /> : <CalendarDays size={11} />}
+                {task.time ? task.alarm ? <AlarmClock size={11} /> : <Bell size={11} /> : <CalendarDays size={11} />}
                 {dayLabel(task.date)}
                 {task.time ? `, ${timeLabel(task.time)}` : ''}
               </span>
@@ -755,7 +756,7 @@ function CardDetails({ id, close }: { id: string; close: () => void }) {
         <button className={`task-check${task.done ? ' is-on' : ''}`} onClick={() => useStore.getState().toggleTask(id)} title={task.done ? 'Mark as not done' : 'Mark as done'}>
           {task.done && <Check size={12} strokeWidth={3} />}
         </button>
-        <input className="cd-title" value={task.title} placeholder="Card title" onChange={(e) => set({ title: e.target.value })} />
+        <TitleField className="cd-title" value={task.title} placeholder="Card title" enterKeyHint="done" onChange={(title) => set({ title })} onEnter={() => (document.activeElement as HTMLElement | null)?.blur()} />
         <button className="tb-btn" title="Close" onClick={close}>
           <X size={16} />
         </button>
@@ -849,6 +850,8 @@ function CardDetails({ id, close }: { id: string; close: () => void }) {
             <DateField value={task.date ?? null} onChange={(d) => set({ date: d, ...(d ? {} : { time: null, repeat: null }) })} />
             <TimeField
               value={task.time ?? null}
+              alarm={task.alarm}
+              onAlarm={(on) => set({ alarm: on || undefined })}
               disabled={!task.date}
               title={task.date ? 'Remind me at' : 'Pick a day first'}
               onChange={(t) => {

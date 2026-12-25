@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.11-beta.1] - 2026-12-25
+
+- Alarms: turn on Alarm in a task's Remind Me menu and the reminder rings with an alarm sound. On Android it rings at alarm volume, even with the phone on silent, and vibrates; on a computer it rings until you click the notification or come back to Notes. Settings → Tasks → Test Alarm plays a sample
+- Remind Me is simpler: just the Alarm switch and the time you pick
+- Long task titles wrap onto more lines as you type, in New Task, Quick Task and a task's details, instead of scrolling out of sight
+- Tapping beside a menu in a task (the date, reminder, priority and so on) closes just the menu, not the task you're writing
+
 ## [1.0.10] - 2026-12-20
 
 - Tasks: a new Notes | Tasks switch at the top of the sidebar. Tasks shows all your tasks in the sidebar and a month calendar with each day's tasks, plus reminders at the time you pick (repeating daily, on weekdays, weekly, monthly or yearly)

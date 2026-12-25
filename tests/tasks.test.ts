@@ -65,7 +65,9 @@ test('the desktop gets the coming reminders, keyed by task and time', async () =
   const day = '2026-12-24'
   const t = task({ id: 'r', title: 'Call', date: day, time: '09:30' })
   const at = reminderAt(t)!
-  assert.deepEqual(upcomingReminders([t], at - 60_000, {}), [{ key: `r@${at}`, at, title: 'Call', body: '9:30 AM', day }])
+  assert.deepEqual(upcomingReminders([t], at - 60_000, {}), [{ key: `r@${at}`, at, title: 'Call', body: '9:30 AM', day, alarm: false }])
+  // Alarm on rings (desktop/main.cjs plays the sound).
+  assert.equal(upcomingReminders([{ ...t, alarm: true }], at - 60_000, {})[0].alarm, true)
   // Done, archived, no time, or already sent: none.
   assert.equal(upcomingReminders([{ ...t, done: true }, { ...t, id: 'a', archived: true }, { ...t, id: 'n', time: null }], at - 60_000, {}).length, 0)
   assert.equal(upcomingReminders([t], at - 60_000, { r: at }).length, 0)

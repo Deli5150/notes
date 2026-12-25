@@ -165,7 +165,7 @@ features and build commands.
   are throttled), again on resume, keeps what went off in userData/reminded.json, click → "tasks"
   command with the day; Settings → Tasks → Send a Test (`reminders:test`). Android schedules them
   with @capacitor/local-notifications as exact alarms (USE_EXACT_ALARM in the manifest, else the
-  plugin opens the Alarms & reminders settings on every schedule).
+  plugin opens the Alarms & reminders settings on every schedule). Alarm (`task.alarm`, user's request 2026-12-25): a switch at the top of the Remind Me dropdown (Pickers.tsx TimeMenu `onAlarm`); the reminder rings public/sounds/alarm.mp3 (made with ffmpeg for Notes, 30 s rising beeps; copy in android/app/src/main/res/raw/task_alarm.mp3). Desktop: main.cjs `alarm()` tells the main window to loop it (src/lib/alarm.ts, stops after 2 min) until the notification is clicked/closed/Stop (Mac), or Notes is focused. Android: channelId `task-alarms`, made by NotesNativePlugin `createAlarmChannel` with USAGE_ALARM (alarm volume, through silent mode); a channel's sound can't change, so a new sound needs a new id. Settings → Tasks → Test Alarm.
 - Google Tasks (2026-12-18; switched OFF for now by `GOOGLE_TASKS` in src/lib/flags.ts, user's request, until Google verifies the `tasks` scope: hides it in Settings → Tasks and Connected Services and stops its sync; the code stays. Settings → Tasks; Google Calendar shows Google Tasks itself, so the
   user dropped a separate Calendar sync): src/lib/gsyncPlan.ts decides (pure,
   tests/gsync.test.ts), src/lib/gsync.ts runs it (4 s after task changes, every 5 min, on focus).
@@ -176,8 +176,8 @@ features and build commands.
   `window.__fakeService` (`__notes.gsync.sync()`). Needs the Tasks API on in project notes-515500.
 - New Task (2026-12-18): src/ui/QuickTask.tsx `TaskForm` (title, notes, flag; a button with a
   dropdown each for date — round `MiniCalendar`, not the system picker — reminder, repeat,
-  priority, labels). Every day/time field in the app uses src/ui/Pickers.tsx (`DateField`,
-  `TimeField`, `Drop`, `DateMenu`, `TimeMenu`) (on a phone `Drop` is a card centred in the visible screen over a scrim, and puts the keyboard away), and Status/Repeat use its `SelectField` /
+  priority, labels). Task titles (this form, card details, the inline editor) are src/ui/TitleField.tsx: a one-line title that wraps and grows downwards (user's request: long titles were cut off on a phone); Return submits. Every day/time field in the app uses src/ui/Pickers.tsx (`DateField`,
+  `TimeField`, `Drop`, `DateMenu`, `TimeMenu`) (on a phone `Drop` is a card centred in the visible screen over a scrim, and puts the keyboard away; a tap outside a dropdown closes only the dropdown, never the dialog under it: the scrim closes it on click, and on desktop the dialog backdrop's next mousedown/click is swallowed — user's request, reminders kept closing the task), and Status/Repeat use its `SelectField` /
   `RepeatField`; no `<input type="date">` or `<select>` in Tasks (system popups are square and
   can't be styled). `newTask()` opens it as a dialog: the big button at the bottom of
   the sidebar (Sidebar.tsx `NewButton`, New Note in Notes / New Task in Tasks; a phone's

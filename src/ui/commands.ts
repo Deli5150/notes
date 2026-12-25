@@ -1,3 +1,5 @@
+import { playAlarm, stopAlarm } from '../lib/alarm'
+import { toast } from './overlays'
 import { newTask } from './QuickTask'
 import { useEditorRef } from '../editor/Editor'
 import { STYLES } from './FormatPanel'
@@ -56,6 +58,15 @@ export function runCommand(cmd: string, arg?: string): void {
       break
     case 'new-quick-note':
       newQuickNote()
+      break
+    case 'alarm':
+      // desktop/main.cjs: a reminder with Alarm on went off, or it was answered.
+      if (arg === 'stop') stopAlarm()
+      else {
+        playAlarm()
+        // When Notes is already in front (focusing it is what stops one otherwise).
+        if (document.hasFocus()) toast('Alarm', { label: 'Stop', run: stopAlarm })
+      }
       break
     case 'tasks':
       // From a reminder: that day. From the menu: open or close.

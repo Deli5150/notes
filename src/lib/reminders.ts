@@ -1,4 +1,5 @@
 import { LocalNotifications } from '@capacitor/local-notifications'
+import { playAlarm, stopAlarm } from './alarm'
 import { reminderAt, timeLabel } from './tasks'
 import { desktop, isAndroid } from './storage'
 import { useStore } from './store'
@@ -18,6 +19,8 @@ const SENT = 'notes:reminded'
 /** A reminder missed by more than this (the computer was off) isn't shown late. */
 const LATE_MS = 6 * 60 * 60_000
 const MAX_SCHEDULED = 60
+/** Android's channel for reminders with Alarm on (made by NotesNativePlugin createAlarmChannel). */
+const ALARM_CHANNEL = 'task-alarms'
 
 type OpenDay = (day: string) => void
 
@@ -49,11 +52,17 @@ function checkDesktop(open: OpenDay) {
   for (const t of due) {
     done[t.id] = reminderAt(t)!
     if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-      const n = new Notification(t.title || 'Reminder', { body: body(t), tag: t.id })
+      const n = new Notification(t.title || 'Reminder', { body: body(t), tag: t.id, requireInteraction: Boolean(t.alarm) })
       n.onclick = () => {
+        stopAlarm()
         window.focus()
         open(t.date!)
       }
+      n.onclose = () => stopAlarm()
+    }
+    if (t.alarm) {
+      playAlarm()
+      addEventListener('focus', stopAlarm, { once: true })
     }
   }
   // Forget ones from long ago.
@@ -96,6 +105,7 @@ async function scheduleAndroid() {
         title: t.title || 'Reminder',
         body: body(t),
         schedule: { at: new Date(at), allowWhileIdle: true },
+        ...(t.alarm ? { channelId: ALARM_CHANNEL, ongoing: false, autoCancel: true } : {}),
         extra: { taskId: t.id, day: t.date }
       }))
     })
@@ -114,26 +124,30 @@ export async function allowReminders(): Promise<void> {
 }
 
 /** The coming reminders, for desktop/main.cjs (key = task and time, so a changed time reminds again). */
-export function upcomingReminders(tasks: Task[], now = Date.now(), done: Record<string, number> = sent()): Array<{ key: string; at: number; title: string; body: string; day: string }> {
+export function upcomingReminders(tasks: Task[], now = Date.now(), done: Record<string, number> = sent()): Array<{ key: string; at: number; title: string; body: string; day: string; alarm: boolean }> {
   return tasks
     .map((t) => ({ t, at: reminderAt(t) }))
     .filter((x): x is { t: Task; at: number } => !x.t.done && !x.t.archived && x.at !== null && x.at > now - LATE_MS && done[x.t.id] !== x.at)
     .sort((a, b) => a.at - b.at)
     .slice(0, 200)
-    .map(({ t, at }) => ({ key: `${t.id}@${at}`, at, title: t.title || 'Reminder', body: body(t), day: t.date! }))
+    .map(({ t, at }) => ({ key: `${t.id}@${at}`, at, title: t.title || 'Reminder', body: body(t), day: t.date!, alarm: Boolean(t.alarm) }))
 }
 
 /** A sample reminder now, to see that notifications get through. */
-export async function testReminder(): Promise<void> {
-  const title = 'Reminders are on'
-  const text = 'Notes will remind you like this when a task is due.'
+export async function testReminder(alarm = false): Promise<void> {
+  const title = alarm ? 'Alarms are on' : 'Reminders are on'
+  const text = alarm ? 'A reminder with Alarm on rings like this.' : 'Notes will remind you like this when a task is due.'
   if (isAndroid) {
     await allowReminders()
-    await LocalNotifications.schedule({ notifications: [{ id: 1, title, body: text, schedule: { at: new Date(Date.now() + 1500), allowWhileIdle: true } }] })
-  } else if (desktop?.testReminder) desktop.testReminder()
+    await LocalNotifications.schedule({ notifications: [{ id: alarm ? 2 : 1, title, body: text, schedule: { at: new Date(Date.now() + 1500), allowWhileIdle: true }, ...(alarm ? { channelId: ALARM_CHANNEL } : {}) }] })
+  } else if (desktop?.testReminder) desktop.testReminder(alarm)
   else {
     await allowReminders()
-    if (typeof Notification !== 'undefined' && Notification.permission === 'granted') new Notification(title, { body: text })
+    if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+      const n = new Notification(title, { body: text, requireInteraction: alarm })
+      n.onclick = n.onclose = () => stopAlarm()
+    }
+    if (alarm) playAlarm()
   }
 }
 

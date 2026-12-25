@@ -176,6 +176,7 @@ public class NotesNativePlugin extends Plugin {
     @Override
     public void load() {
         listenForPen();
+        createAlarmChannel();
         checkNewNote(getActivity().getIntent());
         edgeToEdge();
         consent = getActivity().registerForActivityResult(new ActivityResultContracts.StartIntentSenderForResult(), (result) -> {
@@ -193,6 +194,29 @@ public class NotesNativePlugin extends Plugin {
                 call.reject("Google sign-in failed (" + e.getStatusCode() + ").", "failed");
             }
         });
+    }
+
+    /** Reminders with Alarm on use this channel (src/lib/reminders.ts ALARM_CHANNEL): our ringtone
+     *  (res/raw/task_alarm.mp3) on the alarm stream, so it rings at alarm volume and through the
+     *  ringer's silent mode, with a long vibration. A channel's sound is fixed once it's made, so a new
+     *  sound needs a new channel id. */
+    private void createAlarmChannel() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
+        android.app.NotificationManager nm = (android.app.NotificationManager) getContext().getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm == null || nm.getNotificationChannel("task-alarms") != null) return;
+        android.app.NotificationChannel channel = new android.app.NotificationChannel("task-alarms", "Task alarms", android.app.NotificationManager.IMPORTANCE_HIGH);
+        channel.setDescription("Reminders with Alarm on ring with a sound");
+        Uri sound = Uri.parse("android.resource://" + getContext().getPackageName() + "/" + R.raw.task_alarm);
+        android.media.AudioAttributes attrs = new android.media.AudioAttributes.Builder()
+            .setUsage(android.media.AudioAttributes.USAGE_ALARM)
+            .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build();
+        channel.setSound(sound, attrs);
+        channel.enableVibration(true);
+        channel.setVibrationPattern(new long[] { 0, 600, 400, 600, 400, 600, 400, 600 });
+        channel.setBypassDnd(true);
+        channel.setLockscreenVisibility(android.app.Notification.VISIBILITY_PUBLIC);
+        nm.createNotificationChannel(channel);
     }
 
     private void resolveToken(PluginCall call, AuthorizationResult r) {

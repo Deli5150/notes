@@ -1,4 +1,4 @@
-import { Bell, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Repeat } from 'lucide-react'
+import { AlarmClock, Bell, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Repeat } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { addDays, cleanLink, TALLY, dayLabel, monthGrid, parseDay, REPEATS, timeLabel, today, WEEK_START } from '../lib/tasks'
@@ -61,8 +61,24 @@ export function Drop({ anchor, onClose, grow, children }: { anchor: HTMLElement;
   }, [anchor, grow, children, phone])
   useEffect(() => {
     const down = (e: PointerEvent) => {
-      const t = e.target as Node
-      if (!ref.current?.contains(t) && !anchor.contains(t)) onClose()
+      const t = e.target as Element
+      if (ref.current?.contains(t) || anchor.contains(t)) return
+      // A phone's scrim closes it on its own click, so the whole tap stays on the scrim.
+      if (t.classList?.contains('drop-scrim')) return
+      // Pressing the dialog's backdrop closes just this dropdown, not the dialog (or the task in it).
+      if (t.classList?.contains('scrim')) {
+        const swallow = (ev: Event) => {
+          ev.stopPropagation()
+          ev.preventDefault()
+        }
+        addEventListener('mousedown', swallow, { capture: true, once: true })
+        addEventListener('click', swallow, { capture: true, once: true })
+        setTimeout(() => {
+          removeEventListener('mousedown', swallow, true)
+          removeEventListener('click', swallow, true)
+        }, 700)
+      }
+      onClose()
     }
     // Esc closes the dropdown, not the dialog it's in.
     const key = (e: KeyboardEvent) => {
@@ -80,7 +96,18 @@ export function Drop({ anchor, onClose, grow, children }: { anchor: HTMLElement;
   }, [anchor, onClose])
   return createPortal(
     <>
-      {phone && <div className="drop-scrim" />}
+      {phone && (
+        // Tapping beside the dropdown only closes it: the tap never reaches the form or the
+        // dialog's backdrop under it (which would close the task being written).
+        <div
+          className="drop-scrim"
+          onMouseDown={(e) => e.stopPropagation()}
+          onClick={(e) => {
+            e.stopPropagation()
+            onClose()
+          }}
+        />
+      )}
       <div ref={ref} className={`drop${phone ? ' is-phone' : ''}`} style={pos ?? { visibility: 'hidden', left: 0, top: 0 }}>
         {children}
       </div>
@@ -212,22 +239,24 @@ export function DateMenu({ value, onPick }: { value: string | null; onPick: (day
   )
 }
 
-const TIMES: Array<[string, string]> = [
-  ['09:00', 'Morning'],
-  ['12:00', 'Noon'],
-  ['15:00', 'Afternoon'],
-  ['18:00', 'Evening'],
-  ['20:00', 'Tonight']
-]
-
-/** The usual times, a custom one, and No Reminder. `done` false: still typing the custom time. */
-export function TimeMenu({ value, onPick }: { value: string | null; onPick: (time: string | null, done?: boolean) => void }) {
+/** The Alarm switch, the time (typed or from the system's picker), and No Reminder; no suggested
+ *  times (user's request). `done` false: still typing the time. */
+export function TimeMenu({ value, onPick, alarm, onAlarm }: { value: string | null; onPick: (time: string | null, done?: boolean) => void; alarm?: boolean; onAlarm?: (on: boolean) => void }) {
   return (
     <>
-      {TIMES.map(([t, name]) => (
-        <DropItem key={t} label={name} hint={timeLabel(t)} on={value === t} onClick={() => onPick(t)} />
-      ))}
-      <div className="drop-sep" />
+      {onAlarm && (
+        <>
+          <button type="button" className="drop-toggle" role="switch" aria-checked={Boolean(alarm)} onClick={() => onAlarm(!alarm)}>
+            <AlarmClock size={15} className="drop-toggle-icon" />
+            <span className="drop-toggle-text">
+              <span>Alarm</span>
+              <span className="drop-toggle-hint">Rings with a sound at the reminder</span>
+            </span>
+            <span className={`toggle drop-toggle-switch${alarm ? ' is-on' : ''}`} aria-hidden="true" />
+          </button>
+          <div className="drop-sep" />
+        </>
+      )}
       <label className="drop-time">
         <span>Custom</span>
         <input type="time" value={value ?? ''} onChange={(e) => onPick(e.target.value || null, false)} onKeyDown={(e) => e.key === 'Enter' && onPick(value)} />
@@ -263,12 +292,12 @@ export function DateField({ value, onChange, className = '' }: { value: string |
 }
 
 /** A reminder time field: the time (or "Remind me"), opening TimeMenu. */
-export function TimeField({ value, onChange, disabled, className = '', title }: { value: string | null; onChange: (time: string | null) => void; disabled?: boolean; className?: string; title?: string }) {
+export function TimeField({ value, onChange, disabled, className = '', title, alarm, onAlarm }: { value: string | null; onChange: (time: string | null) => void; disabled?: boolean; className?: string; title?: string; alarm?: boolean; onAlarm?: (on: boolean) => void }) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   return (
     <>
       <button type="button" className={`pick-field${value ? ' is-set' : ''}${anchor ? ' is-open' : ''} ${className}`} disabled={disabled} title={title} onClick={(e) => setAnchor(anchor ? null : e.currentTarget)}>
-        <Bell size={14} />
+        {alarm && value ? <AlarmClock size={14} /> : <Bell size={14} />}
         <span>{value ? timeLabel(value) : 'Remind me'}</span>
         <ChevronDown size={12} className="pick-caret" />
       </button>
@@ -276,6 +305,8 @@ export function TimeField({ value, onChange, disabled, className = '', title }: 
         <Drop anchor={anchor} onClose={() => setAnchor(null)}>
           <TimeMenu
             value={value}
+            alarm={alarm}
+            onAlarm={onAlarm}
             onPick={(t, done = true) => {
               onChange(t)
               if (done) setAnchor(null)
