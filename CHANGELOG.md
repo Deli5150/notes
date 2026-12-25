@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.11] - 2026-12-25
+
+- Alarms: turn on Alarm in a task's Remind Me menu and the reminder rings. On Android Notes rings it like a clock app: at alarm volume, through silent mode, with vibration, until you press Stop or tap it (which opens Tasks on its day), for up to two minutes, and alarms are set again after the phone restarts. On a computer it rings until you click the notification or come back to Notes. Settings → Tasks → Test Alarm tries it out
+- Remind Me is simpler: just the Alarm switch and the time you pick
+- Long task titles wrap onto more lines as you type, in New Task, Quick Task and a task's details, instead of scrolling out of sight
+- Tapping beside a menu in a task (the date, reminder, priority and so on) closes just the menu, not the task you're writing
+
 ## [1.0.11-beta.2] - 2026-12-25
 
 - Android: alarms really ring now. Notes rings them itself, like a clock app: at alarm volume, through silent mode, with vibration, until you press Stop or tap the alarm (which opens Tasks on its day), for up to two minutes. They're set again after the phone restarts
