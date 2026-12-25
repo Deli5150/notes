@@ -12,6 +12,10 @@ interface NotesNative {
   addListener(event: 'record', fn: () => void): Promise<{ remove(): Promise<void> }>
   addListener(event: 'newTask', fn: () => void): Promise<{ remove(): Promise<void> }>
   addListener(event: 'pen', fn: (e: { inserted: boolean }) => void): Promise<{ remove(): Promise<void> }>
+  addListener(event: 'openDay', fn: (e: { day?: string }) => void): Promise<{ remove(): Promise<void> }>
+  setAlarms(o: { alarms: AndroidAlarm[] }): Promise<void>
+  testAlarm(o: { title: string; body: string }): Promise<void>
+  stopAlarm(): Promise<void>
   googleAuthorize(o: { interactive: boolean; scopes?: string[] }): Promise<{ accessToken: string }>
   downloadUpdate(o: { url: string; name: string; sha256?: string }): Promise<{ path: string }>
   installUpdate(o: { path: string }): Promise<{ needsPermission?: boolean; missing?: boolean }>
@@ -19,6 +23,23 @@ interface NotesNative {
 }
 
 const native = isAndroid ? registerPlugin<NotesNative>('NotesNative') : null
+
+/** A task's alarm for TaskAlarms.java: rung by Notes itself (AlarmService), not a notification's sound. */
+export interface AndroidAlarm {
+  id: number
+  at: number
+  title: string
+  body: string
+  day: string
+}
+
+/** Tasks' alarms on Android (src/lib/reminders.ts). */
+export const androidAlarms = native
+
+/** A task's alarm was tapped: Tasks on its day. */
+export function onOpenDay(fn: (day: string) => void): void {
+  void native?.addListener('openDay', (e) => e.day && fn(e.day))
+}
 
 interface Insets {
   top: number

@@ -129,6 +129,13 @@ public class NotesNativePlugin extends Plugin {
             // "Quick Task": the page hears "newTask" and opens the New Task form.
             intent.setAction(Intent.ACTION_MAIN);
             notifyListeners("newTask", new JSObject(), true);
+        } else if (MainActivity.OPEN_DAY.equals(action)) {
+            // A task's alarm was tapped: it stops, and the page opens Tasks on that day.
+            intent.setAction(Intent.ACTION_MAIN);
+            AlarmService.stop(getContext());
+            JSObject ev = new JSObject();
+            ev.put("day", intent.getStringExtra("day"));
+            notifyListeners("openDay", ev, true);
         }
     }
 
@@ -196,27 +203,43 @@ public class NotesNativePlugin extends Plugin {
         });
     }
 
-    /** Reminders with Alarm on use this channel (src/lib/reminders.ts ALARM_CHANNEL): our ringtone
-     *  (res/raw/task_alarm.mp3) on the alarm stream, so it rings at alarm volume and through the
-     *  ringer's silent mode, with a long vibration. A channel's sound is fixed once it's made, so a new
-     *  sound needs a new channel id. */
+    /** 1.0.11 Beta 1 rang alarms through a notification channel's sound, which some phones keep
+     *  quiet; TaskAlarms rings them itself now, so that channel goes. */
     private void createAlarmChannel() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
         android.app.NotificationManager nm = (android.app.NotificationManager) getContext().getSystemService(Context.NOTIFICATION_SERVICE);
-        if (nm == null || nm.getNotificationChannel("task-alarms") != null) return;
-        android.app.NotificationChannel channel = new android.app.NotificationChannel("task-alarms", "Task alarms", android.app.NotificationManager.IMPORTANCE_HIGH);
-        channel.setDescription("Reminders with Alarm on ring with a sound");
-        Uri sound = Uri.parse("android.resource://" + getContext().getPackageName() + "/" + R.raw.task_alarm);
-        android.media.AudioAttributes attrs = new android.media.AudioAttributes.Builder()
-            .setUsage(android.media.AudioAttributes.USAGE_ALARM)
-            .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
-            .build();
-        channel.setSound(sound, attrs);
-        channel.enableVibration(true);
-        channel.setVibrationPattern(new long[] { 0, 600, 400, 600, 400, 600, 400, 600 });
-        channel.setBypassDnd(true);
-        channel.setLockscreenVisibility(android.app.Notification.VISIBILITY_PUBLIC);
-        nm.createNotificationChannel(channel);
+        if (nm != null && nm.getNotificationChannel("task-alarms") != null) nm.deleteNotificationChannel("task-alarms");
+    }
+
+    // ── Task alarms (TaskAlarms, AlarmService) ─────────────────────────────────────────────
+
+    /** The alarms to ring: [{ id, at, title, body, day }] (src/lib/reminders.ts), replacing the last list. */
+    @PluginMethod
+    public void setAlarms(PluginCall call) {
+        try {
+            com.getcapacitor.JSArray list = call.getArray("alarms", new com.getcapacitor.JSArray());
+            TaskAlarms.set(getContext(), list);
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("The alarms couldn't be set: " + e.getMessage());
+        }
+    }
+
+    /** Rings now (Settings → Tasks → Test Alarm). */
+    @PluginMethod
+    public void testAlarm(PluginCall call) {
+        Intent ring = new Intent(getContext(), AlarmService.class).setAction(AlarmService.START);
+        ring.putExtra("title", call.getString("title", "Alarms are on"));
+        ring.putExtra("body", call.getString("body", ""));
+        ring.putExtra("day", "");
+        androidx.core.content.ContextCompat.startForegroundService(getContext(), ring);
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void stopAlarm(PluginCall call) {
+        AlarmService.stop(getContext());
+        call.resolve();
     }
 
     private void resolveToken(PluginCall call, AuthorizationResult r) {

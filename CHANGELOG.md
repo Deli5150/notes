@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.0.11-beta.2] - 2026-12-25
+
+- Android: alarms really ring now. Notes rings them itself, like a clock app: at alarm volume, through silent mode, with vibration, until you press Stop or tap the alarm (which opens Tasks on its day), for up to two minutes. They're set again after the phone restarts
+
 ## [1.0.11-beta.1] - 2026-12-25
 
 - Alarms: turn on Alarm in a task's Remind Me menu and the reminder rings with an alarm sound. On Android it rings at alarm volume, even with the phone on silent, and vibrates; on a computer it rings until you click the notification or come back to Notes. Settings → Tasks → Test Alarm plays a sample

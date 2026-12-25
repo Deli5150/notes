@@ -1,5 +1,6 @@
 import { LocalNotifications } from '@capacitor/local-notifications'
 import { playAlarm, stopAlarm } from './alarm'
+import { androidAlarms, onOpenDay } from './android'
 import { reminderAt, timeLabel } from './tasks'
 import { desktop, isAndroid } from './storage'
 import { useStore } from './store'
@@ -19,8 +20,6 @@ const SENT = 'notes:reminded'
 /** A reminder missed by more than this (the computer was off) isn't shown late. */
 const LATE_MS = 6 * 60 * 60_000
 const MAX_SCHEDULED = 60
-/** Android's channel for reminders with Alarm on (made by NotesNativePlugin createAlarmChannel). */
-const ALARM_CHANNEL = 'task-alarms'
 
 type OpenDay = (day: string) => void
 
@@ -98,18 +97,22 @@ async function scheduleAndroid() {
     const pending = await LocalNotifications.getPending()
     const mine = pending.notifications.filter((n) => scheduled.has(n.id) || (n.extra as { taskId?: string } | undefined)?.taskId)
     if (mine.length) await LocalNotifications.cancel({ notifications: mine.map((n) => ({ id: n.id })) })
-    if (!upcoming.length) return void (scheduled = new Set())
+    // Alarm on: Notes rings these itself (TaskAlarms.java), like a clock app, at alarm volume and
+    // until stopped. A notification's sound plays once, and some phones keep it quiet.
+    const alarms = upcoming.filter(({ t }) => t.alarm)
+    const plain = upcoming.filter(({ t }) => !t.alarm)
+    await androidAlarms?.setAlarms({ alarms: alarms.map(({ t, at }) => ({ id: notificationId(t.id), at, title: t.title || 'Reminder', body: body(t), day: t.date! })) })
+    if (!plain.length) return void (scheduled = new Set())
     await LocalNotifications.schedule({
-      notifications: upcoming.map(({ t, at }) => ({
+      notifications: plain.map(({ t, at }) => ({
         id: notificationId(t.id),
         title: t.title || 'Reminder',
         body: body(t),
         schedule: { at: new Date(at), allowWhileIdle: true },
-        ...(t.alarm ? { channelId: ALARM_CHANNEL, ongoing: false, autoCancel: true } : {}),
         extra: { taskId: t.id, day: t.date }
       }))
     })
-    scheduled = new Set(upcoming.map(({ t }) => notificationId(t.id)))
+    scheduled = new Set(plain.map(({ t }) => notificationId(t.id)))
   } catch (e) {
     console.warn('Notes: reminders couldn’t be scheduled', e)
   }
@@ -139,7 +142,8 @@ export async function testReminder(alarm = false): Promise<void> {
   const text = alarm ? 'A reminder with Alarm on rings like this.' : 'Notes will remind you like this when a task is due.'
   if (isAndroid) {
     await allowReminders()
-    await LocalNotifications.schedule({ notifications: [{ id: alarm ? 2 : 1, title, body: text, schedule: { at: new Date(Date.now() + 1500), allowWhileIdle: true }, ...(alarm ? { channelId: ALARM_CHANNEL } : {}) }] })
+    if (alarm) await androidAlarms?.testAlarm({ title, body: text })
+    else await LocalNotifications.schedule({ notifications: [{ id: 1, title, body: text, schedule: { at: new Date(Date.now() + 1500), allowWhileIdle: true } }] })
   } else if (desktop?.testReminder) desktop.testReminder(alarm)
   else {
     await allowReminders()
@@ -160,6 +164,7 @@ export function startReminders(open: OpenDay): void {
     }
     useStore.subscribe((s, p) => s.tasks !== p.tasks && later())
     later()
+    onOpenDay(open)
     void LocalNotifications.addListener('localNotificationActionPerformed', (a) => {
       const day = (a.notification.extra as { day?: string } | undefined)?.day
       if (day) open(day)

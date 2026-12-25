@@ -65,6 +65,18 @@
             <meta-data android:name="android.service.quicksettings.ACTIVE_TILE" android:value="false" />
         </service>
 
+        <!-- Tasks' alarms (TaskAlarms): ring when they go off, set again after a restart. -->
+        <receiver android:name=".AlarmReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+        <!-- Rings a task's alarm (its sound on the alarm stream, until Stop). -->
+        <service
+            android:name=".AlarmService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -88,4 +100,9 @@
          notifications plugin adds SCHEDULE_EXACT_ALARM for 12). Without it the plugin would open
          the "Alarms & reminders" settings each time it schedules them. -->
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <!-- Tasks' alarms: ring in a foreground service, vibrate, and are set again after a restart. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 </manifest>
