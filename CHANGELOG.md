@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.0.12-beta.2] - 2026-12-26
+
+- Nothing theme: the folder you pick shows its name again (it was white on white, or black on black), and the picked subfolder chip shows its name again
+- Tasks on a phone: the month arrows no longer overlap the rest of the calendar's top row; the month is shortened to fit (Dec 2026)
+
 ## [1.0.12-beta.1] - 2026-12-26
 
 - Phones: a new look with bigger buttons, in the style of SearchUP. Round buttons that swell when you press them, pill-shaped search, switches and task options, and smoother, springier animations. Every theme keeps its own colours

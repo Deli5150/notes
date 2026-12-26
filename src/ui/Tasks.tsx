@@ -55,7 +55,8 @@ export function TasksView() {
     setMonth({ y: t.getFullYear(), m: t.getMonth() })
     useUi.setState({ taskDay: dayKey(t), taskMode: 'calendar' })
   }
-  const title = new Date(month.y, month.m, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
+  // A phone's header has room for "Dec 2026", not "December 2026", beside its buttons.
+  const title = new Date(month.y, month.m, 1).toLocaleDateString(undefined, { month: phone ? 'short' : 'long', year: 'numeric' })
 
   return (
     <div className={`tasks${phone ? ' is-phone' : ''}`}>

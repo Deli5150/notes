@@ -6083,8 +6083,14 @@ body.is-float-window {
   box-shadow: 0 0 0 1.5px var(--text);
 }
 
+/* The picked folder is inverted (white on black, black on white), its name and chip text with it. */
+:root[data-style='nothing'] .tile.is-active .tile-name {
+  color: var(--on-select);
+}
+
 :root[data-style='nothing'] .chip.is-on {
-  box-shadow: 0 0 0 1.5px var(--text);
+  background: var(--select);
+  color: var(--on-select);
 }
 
 /* ── Phones, in SearchUP's style (user's request, 2026-12-26) ──────────────────────────────────
@@ -6121,7 +6127,7 @@ body.is-float-window {
 .is-phone .list-head .tb-btn,
 .is-phone .toolbar .phone-back,
 .scrim.is-phone-settings .ps-head .tb-btn,
-.tasks.is-phone .tasks-head .tb-btn {
+.tasks.is-phone .tasks-head > .tb-btn {
   width: 46px;
   min-width: 46px;
   height: 46px;
@@ -6679,4 +6685,73 @@ body.is-float-window {
 /* The last note can scroll clear of the round new-note button. */
 .is-phone .list-scroll {
   padding-bottom: 84px;
+}
+
+/* Tasks' header on a phone: back, the month with its arrows, Today and Calendar | Board must fit
+   in one row, so only Back is a big round button; the rest are smaller, and a long month name
+   gives way first. */
+.tasks.is-phone .tasks-head {
+  gap: 4px;
+  padding-right: 8px;
+  padding-left: 8px;
+}
+
+.tasks.is-phone .tasks-head > .tb-btn {
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  flex: none;
+}
+
+.tasks.is-phone .tasks-title {
+  flex: 0 1 auto;
+  gap: 2px;
+  margin-left: 4px;
+}
+
+.tasks.is-phone .tasks-month {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tasks.is-phone .tasks-nav {
+  flex: none;
+}
+
+.tasks.is-phone .tasks-nav .tb-btn {
+  width: 30px;
+  min-width: 30px;
+  height: 34px;
+  padding: 0;
+  border-radius: 999px;
+  color: var(--text);
+}
+
+.tasks.is-phone .tasks-nav .tb-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+.tasks.is-phone .tasks-head .btn-small {
+  flex: none;
+  height: 36px;
+  min-height: 36px;
+  padding: 0 11px;
+  font-size: 14px;
+}
+
+.tasks.is-phone .tasks-head .tb-seg {
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--glass);
+  box-shadow: var(--glass-rim);
+}
+
+.tasks.is-phone .tasks-head .tb-seg button {
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 999px;
 }
