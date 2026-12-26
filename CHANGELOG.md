@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.0.12] - 2026-12-26
+
+- Phones: a new look with bigger buttons, in the style of SearchUP. Round buttons that swell when you press them, pill-shaped search, switches and task options, and smoother, springier animations. Every theme keeps its own colours
+- Mac and Windows: the same look at desktop size. The note's toolbar is a row of glass pills with round buttons, Notes | Tasks has a sliding highlight, the search field, buttons and Settings sections are pills, menus, dialogs and dropdowns are rounder and open more smoothly, switches have a gliding knob, and the New Note button is round
+- Attach notes to tasks: Attach Note in a task's details, or Attach to Task in a note's menu (long press or right-click) to add it to a task or start a new one with it. Attached notes show on the task as chips that open the note
+- Labels: Edit beside Labels in a task's details renames, recolours, removes and adds labels (removing one that's in use asks first)
+- Android, turned sideways: the status bar is hidden (swipe down from the top to see it), and the app keeps clear of the camera hole, the gesture bar and the screen's rounded corners, menus, dialogs and Settings included
+- Phones: while the keyboard is up or New Task is open, the sync, Recently Deleted, Feedback and new note/task buttons get out of the way instead of sitting on top of the keyboard, and the New Task window is taller
+- Tasks on a phone: the month arrows no longer overlap the rest of the calendar's top row; the month is shortened to fit (Dec 2026)
+- Nothing theme: folder tiles and subfolder chips are solid cards like the notes, and the folder or subfolder you pick shows its name
+
 ## [1.0.12-beta.4] - 2026-12-26
 
 - Attach notes to tasks: Attach Note in a task's details, or Attach to Task in a note's menu (long press or right-click) to add it to a task or start a new one with it. Attached notes show on the task as chips that open the note

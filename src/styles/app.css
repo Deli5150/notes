@@ -7090,3 +7090,375 @@ body.is-float-window {
   right: calc(18px + var(--safe-area-inset-right, 0px));
   bottom: calc(18px + var(--safe-area-inset-bottom, 0px));
 }
+
+/* ── Desktop and tablets, in SearchUP's style too (user's request, 2026-12-26) ─────────────────
+   The phone look above at desktop sizes: glass pill toolbars and round buttons that swell when
+   clicked, a pill search field, Notes | Tasks with a sliding highlight, rounder menus, dialogs,
+   dropdowns and Settings, pill switches with a gliding knob, all on the same two springs.
+   :where() keeps these at the component's own weight, so the Nothing and Pixel looks (and the
+   phone rules) still win where they set something. */
+
+:where(.app:not(.is-phone)) .tb-btn {
+  transition:
+    transform 0.6s var(--ease-swell),
+    background-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+:where(.app:not(.is-phone)) .tb-btn:active:not(:disabled) {
+  transform: scale(1.1);
+  background: var(--glass-press);
+  color: var(--text);
+}
+
+/* The note's toolbar: each group is a glass pill of round buttons. */
+:where(.app:not(.is-phone)) .toolbar > .tb-group {
+  height: 38px;
+  padding: 3px;
+  gap: 1px;
+  border-radius: 999px;
+  background: var(--glass);
+  box-shadow: var(--glass-rim);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+}
+
+:where(.app:not(.is-phone)) .toolbar > .tb-group .tb-btn {
+  height: 32px;
+  min-width: 32px;
+  border-radius: 999px;
+}
+
+:where(.app:not(.is-phone)) .toolbar > .tb-group .tb-btn.is-on {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: var(--accent);
+  box-shadow: none;
+}
+
+:where(.app:not(.is-phone)) .crumb {
+  height: 32px;
+  border-radius: 999px;
+}
+
+/* The sidebar's small buttons (hide sidebar, Recently Deleted, Feedback, Settings) are round. */
+:where(.app:not(.is-phone)) .sidebar-top .tb-btn,
+:where(.app:not(.is-phone)) .sidebar-bottom .tb-btn,
+:where(.app:not(.is-phone)) .list-head .tb-btn {
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 999px;
+}
+
+:where(.app:not(.is-phone)) .sidebar-bottom .tb-btn {
+  background: var(--glass);
+  box-shadow: var(--glass-rim);
+  color: var(--text);
+}
+
+:where(.app:not(.is-phone)) .sidebar-bottom {
+  gap: 6px;
+}
+
+:where(.app:not(.is-phone)) .sync-pill {
+  height: 32px;
+  padding: 0 13px;
+  font-size: 12px;
+  color: var(--text);
+  background: var(--glass);
+  box-shadow: var(--glass-rim);
+  transition: transform 0.6s var(--ease-swell), background-color 0.2s ease;
+}
+
+:where(.app:not(.is-phone)) .sync-pill:active {
+  transform: scale(1.06);
+}
+
+/* Search: a glass pill. */
+:where(.app:not(.is-phone)) .search-field {
+  height: 36px;
+  padding: 0 14px;
+  gap: 8px;
+  border-radius: 999px;
+  background: var(--glass);
+  box-shadow: var(--glass-rim);
+}
+
+:where(.app:not(.is-phone)) .search-field:focus-within {
+  background: var(--bg);
+  box-shadow: var(--glass-rim), 0 0 0 2px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+/* Notes | Tasks: a pill whose highlight slides to the side you pick. */
+:where(.app:not(.is-phone)) .mode-switch {
+  position: relative;
+  gap: 4px;
+  border-radius: 999px;
+  background: var(--glass);
+  box-shadow: var(--glass-rim);
+}
+
+:where(.app:not(.is-phone)) .mode-switch::before {
+  content: '';
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc(50% - 5px);
+  border-radius: 999px;
+  background: var(--bg);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.14), 0 0 0 0.75px color-mix(in srgb, var(--text) 10%, transparent);
+  transition: transform 0.4s var(--ease-glide);
+}
+
+:where(.app:not(.is-phone)) .mode-switch:has(button:last-child.is-on)::before {
+  transform: translateX(calc(100% + 4px));
+}
+
+:where(.app:not(.is-phone)) .mode-switch button {
+  position: relative;
+  height: 32px;
+  border-radius: 999px;
+}
+
+:where(.app:not(.is-phone)) .mode-switch button.is-on {
+  background: transparent;
+  box-shadow: none;
+}
+
+:root[data-style='nothing'] :where(.app:not(.is-phone)) .mode-switch::before {
+  box-shadow: 0 0 0 1.5px var(--text);
+}
+
+:root[data-style='pixel'] :where(.app:not(.is-phone)) .mode-switch::before {
+  background: var(--select);
+  box-shadow: none;
+}
+
+:root[data-style='pixel'] :where(.app:not(.is-phone)) .mode-switch button.is-on {
+  color: var(--on-select);
+}
+
+:where(.app:not(.is-phone)) .task-views button {
+  border-radius: 999px;
+  background: var(--glass);
+  box-shadow: var(--glass-rim);
+  transition: transform 0.6s var(--ease-swell), background-color 0.2s ease;
+}
+
+:where(.app:not(.is-phone)) .task-views button:active {
+  transform: scale(1.04);
+  background: var(--glass-press);
+}
+
+/* Folder tiles, subfolder chips, the list switcher and the notes. */
+:where(.app:not(.is-phone)) .tile {
+  height: 66px;
+  border-radius: 18px;
+  transition: transform 0.6s var(--ease-swell), background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+:where(.app:not(.is-phone)) .tile:active {
+  transform: scale(1.06);
+}
+
+:where(.app:not(.is-phone)) .chip {
+  padding: 4px 12px;
+  transition: transform 0.6s var(--ease-swell), background-color 0.2s ease;
+}
+
+:where(.app:not(.is-phone)) .chip:active {
+  transform: scale(1.08);
+}
+
+:where(.app:not(.is-phone)) .switcher {
+  height: 32px;
+  padding: 0 12px 0 10px;
+  border-radius: 999px;
+}
+
+:where(.app:not(.is-phone)) .switcher:active {
+  background: var(--glass-press);
+}
+
+:where(.app:not(.is-phone)) .note-row {
+  padding: 10px 12px;
+  border-radius: 16px;
+  transition: transform 0.4s var(--ease-glide), background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+:where(.app:not(.is-phone)) .note-row:active {
+  transform: scale(0.985);
+}
+
+/* New Note / New Task: a round button in the theme's colour that swells when clicked. */
+:where(.app:not(.is-phone)) .new-fab {
+  width: 54px;
+  height: 54px;
+  border-radius: 999px;
+  box-shadow:
+    0 8px 24px color-mix(in srgb, var(--accent) 38%, rgb(0 0 0 / 0.25)),
+    inset 0 0.75px 0 rgb(255 255 255 / 0.3);
+  transition: transform 0.6s var(--ease-swell), box-shadow 0.2s ease;
+}
+
+:where(.app:not(.is-phone)) .new-fab:hover {
+  transform: scale(1.04);
+}
+
+:where(.app:not(.is-phone)) .new-fab:active {
+  transform: scale(1.1);
+}
+
+/* Tasks: pill buttons, a pill Calendar | Board, round month arrows, a pill to add a task. */
+:where(.app:not(.is-phone)) .tb-seg {
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--glass);
+  box-shadow: var(--glass-rim);
+}
+
+:where(.app:not(.is-phone)) .tb-seg button {
+  height: 28px;
+  border-radius: 999px;
+  transition: transform 0.6s var(--ease-swell), background-color 0.2s ease, color 0.2s ease;
+}
+
+:where(.app:not(.is-phone)) .tb-seg button:active {
+  transform: scale(1.06);
+}
+
+:where(.app:not(.is-phone)) .tasks-head .tb-btn {
+  height: 32px;
+  min-width: 32px;
+  border-radius: 999px;
+}
+
+:where(.app:not(.is-phone)) .task-add {
+  border-radius: 999px;
+  padding-left: 16px;
+}
+
+:where(.app:not(.is-phone)) .pick-field {
+  border-radius: 999px;
+  transition: transform 0.6s var(--ease-swell), background-color 0.2s ease;
+}
+
+:where(.app:not(.is-phone)) .pick-field:active {
+  transform: scale(1.05);
+}
+
+/* Buttons are pills that swell when clicked. */
+:where(.app:not(.is-phone)) .btn {
+  height: 32px;
+  padding: 0 16px;
+  border-radius: 999px;
+  transition: transform 0.6s var(--ease-swell), background-color 0.2s ease, filter 0.2s ease;
+}
+
+:where(.app:not(.is-phone)) .btn-small {
+  height: 26px;
+  padding: 0 12px;
+}
+
+:where(.app:not(.is-phone)) .btn:active:not(:disabled) {
+  transform: scale(1.05);
+}
+
+/* Menus, dialogs, dropdowns and the toast: rounder, and they open on the glide spring. */
+:where(.app:not(.is-phone)) .menu {
+  min-width: 210px;
+  padding: 6px;
+  border-radius: 16px;
+  animation: pop 0.4s var(--ease-glide);
+}
+
+:where(.app:not(.is-phone)) .menu-item {
+  height: 30px;
+  padding: 0 12px 0 6px;
+  border-radius: 10px;
+}
+
+:where(.app:not(.is-phone)) .dialog {
+  border-radius: 24px;
+  animation: pop 0.4s var(--ease-glide);
+}
+
+.drop:not(.is-phone) {
+  border-radius: 20px;
+  padding: 7px;
+  animation: pop 0.4s var(--ease-glide);
+}
+
+.drop:not(.is-phone) .drop-item {
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 12px;
+}
+
+:where(.app:not(.is-phone)) .toast {
+  border-radius: 999px;
+  padding: 9px 20px;
+  animation: toast-in 0.4s var(--ease-glide);
+}
+
+/* Settings: pill sections in the side list, rounder groups, pill fields. */
+:where(.app:not(.is-phone)) .settings-nav-item {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  transition: background-color 0.15s ease;
+}
+
+:where(.app:not(.is-phone)) .set-group {
+  border-radius: 18px;
+  padding: 2px 16px;
+}
+
+:where(.app:not(.is-phone)) .set-control select,
+:where(.app:not(.is-phone)) .set-control .field,
+:where(.app:not(.is-phone)) .settings select.field {
+  height: 32px;
+  border-radius: 999px;
+  padding-left: 14px;
+  padding-right: 12px;
+}
+
+/* Switches: SearchUP's wide pill with a pill knob that glides across. */
+:where(.app:not(.is-phone)) .toggle,
+.drop:not(.is-phone) .toggle {
+  width: 44px;
+  height: 24px;
+  border-radius: 999px;
+  opacity: 1;
+  background: color-mix(in srgb, var(--text) 22%, transparent);
+  transition: background-color 0.25s ease;
+}
+
+:where(.app:not(.is-phone)) .toggle::after,
+.drop:not(.is-phone) .toggle::after {
+  top: 3px;
+  left: 3px;
+  width: 24px;
+  height: 18px;
+  border-radius: 999px;
+  transition: transform 0.4s var(--ease-glide);
+}
+
+:where(.app:not(.is-phone)) .toggle.is-on,
+.drop:not(.is-phone) .toggle.is-on {
+  background: var(--accent);
+}
+
+:where(.app:not(.is-phone)) .toggle.is-on::after,
+.drop:not(.is-phone) .toggle.is-on::after {
+  transform: translateX(14px);
+}
+
+:where(.app:not(.is-phone)) .settings {
+  border-radius: 24px;
+  animation-timing-function: var(--ease-glide);
+  animation-duration: 0.4s;
+}
