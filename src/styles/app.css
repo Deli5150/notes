@@ -6064,3 +6064,619 @@ body.is-float-window {
   min-width: 40px;
   height: 40px;
 }
+
+/* Nothing: folder tiles and subfolder chips are solid cards like the notes under them (the dot
+   grid used to show through them). */
+:root[data-style='nothing'] .tile,
+:root[data-style='nothing'] .tile:hover,
+:root[data-style='nothing'] .chip {
+  background: var(--bg);
+  box-shadow: 0 0 0 1px var(--sep);
+}
+
+:root[data-style='nothing'] .tile.is-add {
+  background: var(--bg);
+  box-shadow: none;
+}
+
+:root[data-style='nothing'] .tile.is-active {
+  box-shadow: 0 0 0 1.5px var(--text);
+}
+
+:root[data-style='nothing'] .chip.is-on {
+  box-shadow: 0 0 0 1.5px var(--text);
+}
+
+/* ── Phones, in SearchUP's style (user's request, 2026-12-26) ──────────────────────────────────
+   Big round "glass" buttons that swell when pressed, pill fields and switches, and the same two
+   springs everywhere: --ease-glide (damping 0.94, stiffness 340: quick, soft landing, no wobble)
+   for things that move, --ease-swell (damping 0.5, stiffness 500) for a press. The colours still
+   come from the theme; Nothing makes the glass flat and solid, Pixel tonal. */
+
+:root {
+  --ease-glide: linear(0, 0.079, 0.241, 0.414, 0.569, 0.694, 0.789, 0.858, 0.907, 0.941, 0.963, 0.978, 0.987, 0.993, 0.996, 0.998, 1);
+  --ease-swell: linear(0, 0.134, 0.422, 0.726, 0.963, 1.106, 1.16, 1.152, 1.109, 1.059, 1.016, 0.988, 0.975, 0.974, 0.98, 0.988, 0.995, 1.001, 1.004, 1.004, 1.004, 1.002, 1.001, 1, 1);
+  --glass: color-mix(in srgb, var(--bg) 66%, transparent);
+  --glass-press: color-mix(in srgb, var(--text) 16%, var(--bg));
+  --glass-rim: inset 0 0.75px 0 color-mix(in srgb, #fff 24%, transparent), 0 0 0 0.75px color-mix(in srgb, var(--text) 13%, transparent);
+  --glass-blur: blur(14px) saturate(1.6);
+}
+
+:root[data-style='nothing'] {
+  --glass: var(--bg);
+  --glass-rim: 0 0 0 1px var(--sep);
+  --glass-blur: none;
+}
+
+:root[data-style='pixel'] {
+  --glass: color-mix(in srgb, var(--accent) 10%, var(--bg));
+  --glass-press: color-mix(in srgb, var(--accent) 24%, var(--bg));
+  --glass-rim: none;
+}
+
+/* Round glass buttons: the list's top and bottom rows, the note's back button, Settings' and
+   Tasks' headers. */
+.is-phone .sidebar-top .tb-btn,
+.is-phone .sidebar-bottom .tb-btn,
+.is-phone .list-head .tb-btn,
+.is-phone .toolbar .phone-back,
+.scrim.is-phone-settings .ps-head .tb-btn,
+.tasks.is-phone .tasks-head .tb-btn {
+  width: 46px;
+  min-width: 46px;
+  height: 46px;
+  padding: 0;
+  border-radius: 999px;
+  background: var(--glass);
+  box-shadow: var(--glass-rim);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  color: var(--text);
+}
+
+.is-phone .list-head .tb-btn {
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+}
+
+.is-phone .tb-btn svg {
+  width: 21px;
+  height: 21px;
+}
+
+/* The note's toolbar: back, a pill of tools, and ••• (its group is the round button). */
+.is-phone .toolbar {
+  height: calc(62px + var(--safe-top));
+  padding-left: 10px;
+  padding-right: 10px;
+  gap: 8px;
+}
+
+.is-phone .toolbar > .tb-group {
+  height: 46px;
+  padding: 3px;
+  gap: 0;
+  border-radius: 999px;
+  background: var(--glass);
+  box-shadow: var(--glass-rim);
+}
+
+.is-phone .toolbar > .tb-group .tb-btn {
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  color: var(--text);
+}
+
+.is-phone .toolbar > .tb-group:last-of-type {
+  padding: 0;
+  justify-content: center;
+}
+
+.is-phone .toolbar > .tb-group:last-of-type .tb-btn {
+  width: 46px;
+  min-width: 46px;
+  height: 46px;
+}
+
+.is-phone .toolbar .tb-btn.is-on {
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+  color: var(--accent);
+}
+
+/* Pressing swells a button and darkens its glass; letting go springs it back. */
+.is-phone .tb-btn,
+.is-phone .phone-fab,
+.is-phone .sync-pill,
+.is-phone .btn,
+.is-phone .chip,
+.is-phone .pick-field,
+.drop.is-phone .pick-field,
+.scrim.is-phone-settings .tb-btn,
+.scrim.is-phone-settings .btn {
+  transition:
+    transform 0.6s var(--ease-swell),
+    background-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.is-phone .tb-btn:active:not(:disabled),
+.scrim.is-phone-settings .tb-btn:active {
+  transform: scale(1.1);
+  background: var(--glass-press);
+}
+
+.is-phone .phone-fab:active,
+.is-phone .sync-pill:active,
+.is-phone .chip:active {
+  transform: scale(1.08);
+}
+
+.is-phone .btn:active:not(:disabled),
+.is-phone .pick-field:active,
+.drop.is-phone .pick-field:active,
+.scrim.is-phone-settings .btn:active {
+  transform: scale(1.05);
+}
+
+/* The new note / new task button: a big round button in the theme's colour. */
+.phone-fab {
+  width: 62px;
+  height: 62px;
+  border-radius: 999px;
+  right: 18px;
+  bottom: calc(76px + var(--safe-bottom));
+  box-shadow:
+    0 8px 24px color-mix(in srgb, var(--accent) 38%, rgb(0 0 0 / 0.25)),
+    inset 0 0.75px 0 rgb(255 255 255 / 0.3);
+}
+
+.phone-fab svg {
+  width: 24px;
+  height: 24px;
+}
+
+/* The list screen. */
+.is-phone .sidebar {
+  padding-left: 14px;
+  padding-right: 14px;
+}
+
+.is-phone .sidebar-top {
+  height: 62px;
+  gap: 8px;
+}
+
+.is-phone .search-field {
+  height: 48px;
+  padding: 0 16px;
+  gap: 10px;
+  border-radius: 999px;
+  background: var(--glass);
+  box-shadow: var(--glass-rim);
+  font-size: 16px;
+  margin-bottom: 14px;
+}
+
+.is-phone .search-field svg {
+  width: 19px;
+  height: 19px;
+}
+
+/* Notes | Tasks: a pill whose highlight slides to the side you pick. */
+.is-phone .mode-switch {
+  position: relative;
+  padding: 3px;
+  margin-bottom: 14px;
+  border-radius: 999px;
+  background: var(--glass);
+  box-shadow: var(--glass-rim);
+}
+
+.is-phone .mode-switch::before {
+  content: '';
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc(50% - 4px);
+  border-radius: 999px;
+  background: var(--bg);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.14), 0 0 0 0.75px color-mix(in srgb, var(--text) 10%, transparent);
+  transition: transform 0.4s var(--ease-glide);
+}
+
+.is-phone .mode-switch:has(button:last-child.is-on)::before {
+  transform: translateX(calc(100% + 2px));
+}
+
+.is-phone .mode-switch button {
+  position: relative;
+  height: 42px;
+  border-radius: 999px;
+  font-size: 15px;
+  gap: 8px;
+}
+
+.is-phone .mode-switch button.is-on {
+  background: transparent;
+  box-shadow: none;
+}
+
+.is-phone .mode-switch button svg {
+  width: 18px;
+  height: 18px;
+}
+
+:root[data-style='nothing'] .is-phone .mode-switch::before {
+  box-shadow: 0 0 0 1.5px var(--text);
+}
+
+:root[data-style='pixel'] .is-phone .mode-switch::before {
+  background: var(--select);
+  box-shadow: none;
+}
+
+:root[data-style='pixel'] .is-phone .mode-switch button.is-on {
+  color: var(--on-select);
+}
+
+.is-phone .task-views button {
+  height: 52px;
+  border-radius: 999px;
+  background: var(--glass);
+  box-shadow: var(--glass-rim);
+  font-size: 15px;
+  transition: transform 0.6s var(--ease-swell), background-color 0.2s ease;
+}
+
+.is-phone .task-views button:active {
+  transform: scale(1.04);
+  background: var(--glass-press);
+}
+
+.is-phone .folders-head {
+  min-height: 34px;
+}
+
+.is-phone .tiles {
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 8px;
+}
+
+.is-phone .tile {
+  height: 78px;
+  border-radius: 22px;
+  gap: 7px;
+  transition: transform 0.6s var(--ease-swell), background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.is-phone .tile:active {
+  transform: scale(1.06);
+}
+
+.is-phone .tile-icon {
+  height: 26px;
+}
+
+.is-phone .tile-icon svg {
+  width: 24px;
+  height: 24px;
+}
+
+.is-phone .tile-name {
+  font-size: 13px;
+}
+
+.is-phone .chip {
+  height: 34px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  font-size: 13px;
+}
+
+.is-phone .list-head {
+  padding: 4px 0 10px;
+  gap: 6px;
+}
+
+.is-phone .switcher {
+  height: 40px;
+  padding: 0 14px 0 12px;
+  border-radius: 999px;
+  font-size: 15px;
+}
+
+.is-phone .switcher:active {
+  background: var(--glass-press);
+}
+
+.is-phone .note-row {
+  padding: 14px 16px;
+  border-radius: 22px;
+  margin-bottom: 4px;
+  transition: transform 0.4s var(--ease-glide), background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.is-phone .note-row:active {
+  transform: scale(0.98);
+}
+
+.is-phone .note-row-title {
+  font-size: 16px;
+}
+
+.is-phone .note-row-snippet {
+  font-size: 14px;
+}
+
+:root[data-style='nothing'] .is-phone .note-row {
+  margin-bottom: 8px;
+}
+
+.is-phone .sidebar-bottom {
+  gap: 8px;
+  padding: 8px 0 12px;
+}
+
+.is-phone .sync-pill {
+  height: 46px;
+  padding: 0 16px;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text);
+  background: var(--glass);
+  box-shadow: var(--glass-rim);
+}
+
+/* Menus, dialogs and dropdowns: rounder, roomier, and they open on the glide spring. */
+.is-phone .menu {
+  min-width: 250px;
+  padding: 8px;
+  border-radius: 24px;
+  font-size: 16px;
+  animation: pop 0.4s var(--ease-glide);
+}
+
+.is-phone .menu-item {
+  height: 48px;
+  padding: 0 14px 0 8px;
+  border-radius: 16px;
+}
+
+.is-phone .menu-item svg {
+  width: 18px;
+  height: 18px;
+}
+
+.is-phone .menu-header {
+  padding-left: 14px;
+}
+
+.is-phone .dialog {
+  border-radius: 28px;
+  animation: pop 0.4s var(--ease-glide);
+}
+
+.is-phone .btn,
+.scrim.is-phone-settings .btn {
+  height: 44px;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 999px;
+  font-size: 15px;
+}
+
+.is-phone .btn-small,
+.scrim.is-phone-settings .btn-small {
+  height: 36px;
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: 14px;
+}
+
+.is-phone .toast {
+  border-radius: 999px;
+  animation: toast-in 0.4s var(--ease-glide);
+}
+
+.drop.is-phone {
+  border-radius: 28px;
+  padding: 10px;
+  animation: pop 0.4s var(--ease-glide);
+}
+
+.drop.is-phone .drop-item {
+  height: 48px;
+  padding: 0 14px;
+  border-radius: 16px;
+  font-size: 16px;
+  gap: 12px;
+}
+
+.drop.is-phone .drop-toggle {
+  min-height: 58px;
+  border-radius: 18px;
+}
+
+/* Tasks: the form's day / reminder / priority buttons become pills you can hit. */
+.is-phone .pick-field,
+.drop.is-phone .pick-field {
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  font-size: 14px;
+}
+
+.is-phone .pick-field.is-compact {
+  height: 36px;
+}
+
+.is-phone .task-form {
+  gap: 14px;
+}
+
+.tasks.is-phone .tasks-head {
+  gap: 8px;
+}
+
+/* Switches: SearchUP's wide pill with a pill knob that glides across. */
+.is-phone .toggle,
+.drop.is-phone .toggle,
+.scrim.is-phone-settings .toggle {
+  width: 54px;
+  height: 30px;
+  border-radius: 999px;
+  opacity: 1;
+  background: color-mix(in srgb, var(--text) 22%, transparent);
+  transition: background-color 0.25s ease;
+}
+
+.is-phone .toggle::after,
+.drop.is-phone .toggle::after,
+.scrim.is-phone-settings .toggle::after {
+  top: 3px;
+  left: 3px;
+  width: 30px;
+  height: 24px;
+  border-radius: 999px;
+  transition: transform 0.4s var(--ease-glide);
+}
+
+.is-phone .toggle.is-on,
+.drop.is-phone .toggle.is-on,
+.scrim.is-phone-settings .toggle.is-on {
+  background: var(--accent);
+}
+
+.is-phone .toggle.is-on::after,
+.drop.is-phone .toggle.is-on::after,
+.scrim.is-phone-settings .toggle.is-on::after {
+  transform: translateX(18px);
+}
+
+/* Settings on a phone: SearchUP's rounded groups, taller rows, round header buttons. */
+.scrim.is-phone-settings .ps-group,
+.scrim.is-phone-settings .set-group {
+  border-radius: 24px;
+}
+
+.scrim.is-phone-settings .ps-row {
+  min-height: 56px;
+  padding: 0 16px;
+  gap: 14px;
+}
+
+.scrim.is-phone-settings .ps-row + .ps-row::before {
+  left: 60px;
+}
+
+.scrim.is-phone-settings .ps-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+}
+
+.scrim.is-phone-settings .ps-row {
+  transition: background-color 0.15s ease;
+}
+
+.scrim.is-phone-settings .set-group {
+  padding: 4px 16px;
+}
+
+.scrim.is-phone-settings .set-row {
+  min-height: 54px;
+}
+
+.scrim.is-phone-settings .set-control select,
+.scrim.is-phone-settings .set-control .field {
+  height: 40px;
+  border-radius: 999px;
+  padding-left: 14px;
+  padding-right: 14px;
+  font-size: 15px;
+}
+
+.scrim.is-phone-settings .ps-back {
+  height: 46px;
+  padding: 0 16px 0 10px;
+  border-radius: 999px;
+  background: var(--glass);
+  box-shadow: var(--glass-rim);
+  font-size: 16px;
+  transition: transform 0.6s var(--ease-swell), background-color 0.2s ease;
+}
+
+.scrim.is-phone-settings .ps-back:active {
+  transform: scale(1.08);
+  background: var(--glass-press);
+}
+
+.scrim.is-phone-settings .ps-head {
+  min-height: calc(66px + var(--safe-top));
+  padding-right: 12px;
+}
+
+.scrim.is-phone-settings .ps-head.is-sub {
+  padding-left: 12px;
+  border-bottom: none;
+}
+
+.scrim.is-phone-settings .ps-subtitle {
+  margin-right: 0;
+}
+
+/* Screens slide on the glide spring. */
+.is-phone .stage.is-push,
+.phone-list.is-pop,
+.phone-settings.is-in,
+.phone-settings.is-back {
+  animation-duration: 0.4s;
+  animation-timing-function: var(--ease-glide);
+}
+
+.scrim.is-phone-settings {
+  animation-timing-function: var(--ease-glide);
+  animation-duration: 0.4s;
+}
+
+.is-phone .pick {
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  font-size: 14px;
+  gap: 7px;
+  transition: transform 0.6s var(--ease-swell), background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.is-phone .pick:active {
+  transform: scale(1.05);
+}
+
+.is-phone .task-form-picks {
+  gap: 8px;
+}
+
+.is-phone .task-add {
+  height: 52px;
+  padding: 0 6px 0 18px;
+  border-radius: 999px;
+  background: var(--glass);
+  box-shadow: var(--glass-rim);
+  font-size: 16px;
+}
+
+.is-phone .task-add .btn {
+  height: 40px;
+  min-height: 40px;
+}
+
+/* The last note can scroll clear of the round new-note button. */
+.is-phone .list-scroll {
+  padding-bottom: 84px;
+}

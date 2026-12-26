@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.0.12-beta.1] - 2026-12-26
+
+- Phones: a new look with bigger buttons, in the style of SearchUP. Round buttons that swell when you press them, pill-shaped search, switches and task options, and smoother, springier animations. Every theme keeps its own colours
+- Nothing theme: folder tiles and subfolder chips are solid cards like the notes, instead of letting the dot grid show through
+
 ## [1.0.11] - 2026-12-25
 
 - Alarms: turn on Alarm in a task's Remind Me menu and the reminder rings. On Android Notes rings it like a clock app: at alarm volume, through silent mode, with vibration, until you press Stop or tap it (which opens Tasks on its day), for up to two minutes, and alarms are set again after the phone restarts. On a computer it rings until you click the notification or come back to Notes. Settings → Tasks → Test Alarm tries it out
