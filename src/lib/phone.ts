@@ -25,3 +25,12 @@ export function backToList(): void {
   useUi.setState({ phoneNote: false, findOpen: false })
   dropIfBlank(noteId)
 }
+
+/** How far in from each screen edge things must stay (Android: the bars, the camera hole and the
+ *  rounded corners, from --safe-area-inset-*; 0 elsewhere). For menus and dropdowns placed by
+ *  script, which CSS padding doesn't reach. */
+export function safeArea(): { top: number; right: number; bottom: number; left: number } {
+  const css = getComputedStyle(document.documentElement)
+  const px = (side: string) => parseFloat(css.getPropertyValue(`--safe-area-inset-${side}`)) || 0
+  return { top: px('top'), right: px('right'), bottom: px('bottom'), left: px('left') }
+}

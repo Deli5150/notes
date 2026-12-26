@@ -11,6 +11,7 @@ import { useUi } from '../lib/ui'
 import { startWindowSync } from '../lib/windows'
 import { openDialog, OverlayHost, toast } from './overlays'
 import { DateMenu, Drop, DropItem, LinkMenu, Tally, TimeMenu } from './Pickers'
+import { FormAttachedNotes } from './TaskNotes'
 import { TitleField } from './TitleField'
 
 // Making a task in one go: the Quick Task panel (⌃⌘T from anywhere on the desktop, a window of its
@@ -33,7 +34,7 @@ function Pick({ icon, text, set, open, color, onClick }: { icon: ReactNode; text
   )
 }
 
-export function TaskForm({ day: startDay, onDone, onCancel, panel }: { day?: string | null; onDone: (day: string | null) => void; onCancel: () => void; panel?: boolean }) {
+export function TaskForm({ day: startDay, noteIds: startNotes, onDone, onCancel, panel }: { day?: string | null; noteIds?: string[]; onDone: (day: string | null) => void; onCancel: () => void; panel?: boolean }) {
   const labels = useStore(useShallow((s) => s.settings.taskLabels))
   const [title, setTitle] = useState('')
   const [notes, setNotes] = useState('')
@@ -45,6 +46,7 @@ export function TaskForm({ day: startDay, onDone, onCancel, panel }: { day?: str
   const [flagged, setFlagged] = useState(false)
   const [chosen, setChosen] = useState<string[]>([])
   const [link, setLink] = useState<string | null>(null)
+  const [noteIds, setNoteIds] = useState<string[]>(startNotes ?? [])
   const [open, setOpen] = useState<Open>(null)
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const input = useRef<HTMLTextAreaElement>(null)
@@ -69,7 +71,8 @@ export function TaskForm({ day: startDay, onDone, onCancel, panel }: { day?: str
       priority: priority || null,
       flagged: flagged || undefined,
       labels: chosen.length ? chosen : undefined,
-      link: link ?? undefined
+      link: link ?? undefined,
+      noteIds: noteIds.length ? noteIds : undefined
     })
     if (day && time) void allowReminders()
     onDone(day)
@@ -186,6 +189,7 @@ export function TaskForm({ day: startDay, onDone, onCancel, panel }: { day?: str
         </button>
       </div>
       <textarea className="task-form-notes" value={notes} placeholder="Notes" rows={2} onChange={(e) => setNotes(e.target.value)} />
+      <FormAttachedNotes ids={noteIds} onChange={setNoteIds} />
 
       <div className="task-form-picks">
         <Pick open={open === 'date'} onClick={(e) => toggle('date', e)} icon={<CalendarDays size={14} />} text={day ? dayLabel(day) : 'Date'} set={Boolean(day)} />
@@ -224,13 +228,15 @@ export function TaskForm({ day: startDay, onDone, onCancel, panel }: { day?: str
   )
 }
 
-/** The New Task dialog in the app, on `day` if given (else the day picked in Tasks, if one). */
-export function newTask(day?: string | null): void {
+/** The New Task dialog in the app, on `day` if given (else the day picked in Tasks, if one), with
+ *  notes attached if given (a note's menu → Attach to Task → New Task). */
+export function newTask(day?: string | null, opts: { noteIds?: string[] } = {}): void {
   const ui = useUi.getState()
   const start = day !== undefined ? day : ui.tasks && ui.taskMode === 'calendar' ? ui.taskDay : null
   openDialog((close) => (
     <TaskForm
       day={start}
+      noteIds={opts.noteIds}
       onCancel={close}
       onDone={(d) => {
         close()

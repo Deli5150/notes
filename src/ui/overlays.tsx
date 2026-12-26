@@ -1,6 +1,7 @@
 import { Check, ChevronRight } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { create } from 'zustand'
+import { safeArea } from '../lib/phone'
 
 // Pop-ups drawn by the app: menus (at the pointer or under a button), dialogs (confirm, prompt or
 // any content), and sheets. One host renders them all (App.tsx).
@@ -191,11 +192,17 @@ function MenuList({ items, x, y, minWidth, depth = 0, onClose }: MenuState & { d
     const el = ref.current
     if (!el) return
     const r = el.getBoundingClientRect()
+    // Clear of the screen's edges, and on Android of the camera hole, bars and rounded corners.
+    const safe = safeArea()
+    const minL = 6 + safe.left
+    const maxR = innerWidth - 6 - safe.right
+    const minT = 6 + safe.top
+    const maxB = innerHeight - 6 - safe.bottom
     let left = minWidth === -1 ? x - r.width : x
     let top = y
-    if (left + r.width > innerWidth - 6) left = depth ? x - r.width - (ref.current?.offsetWidth ?? 0) : innerWidth - r.width - 6
-    if (top + r.height > innerHeight - 6) top = Math.max(6, depth ? innerHeight - r.height - 6 : y - r.height - 4)
-    setPos({ left: Math.max(6, left), top })
+    if (left + r.width > maxR) left = depth ? x - r.width - (ref.current?.offsetWidth ?? 0) : maxR - r.width
+    if (top + r.height > maxB) top = Math.max(minT, depth ? maxB - r.height : y - r.height - 4)
+    setPos({ left: Math.max(minL, left), top: Math.max(minT, top) })
   }, [x, y, minWidth, depth])
   return (
     <>

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { addDays, cleanLink, dueCount, groupTasks, linkName, monthGrid, nextDate, reminderAt } from '../src/lib/tasks.ts'
-import type { Task } from '../src/lib/types.ts'
+import { addDays, attachedNotes, cleanLink, dueCount, groupTasks, linkName, monthGrid, nextDate, openTasks, reminderAt, toggleNotes } from '../src/lib/tasks.ts'
+import type { Note, Task } from '../src/lib/types.ts'
 
 const task = (p: Partial<Task>): Task => ({ id: Math.random().toString(36), title: 't', done: false, createdAt: 1, updatedAt: 1, ...p })
 
@@ -80,4 +80,24 @@ test('a typed link becomes a full address, or nothing', () => {
   assert.equal(cleanLink('buy milk'), null)
   assert.equal(cleanLink('notes'), null)
   assert.equal(linkName('https://www.github.com/x'), 'github.com')
+})
+
+const note = (id: string, extra: Partial<Note> = {}): Note => ({ id, folderId: 'notes', html: '', text: '', title: id, createdAt: 0, updatedAt: 0, pinned: false, tags: [], attachments: [], hasChecklist: false, ...extra })
+
+test('a task shows the notes attached to it that are still there, in order', () => {
+  const notes = [note('a'), note('b'), note('gone', { deletedAt: 5 })]
+  assert.deepEqual(attachedNotes(task({ noteIds: ['b', 'gone', 'missing', 'a'] }), notes).map((n) => n.id), ['b', 'a'])
+  assert.deepEqual(attachedNotes(task({}), notes), [])
+})
+
+test('attaching a note twice takes it off again; the last one off leaves no list', () => {
+  assert.deepEqual(toggleNotes(task({}), ['a']), ['a'])
+  assert.deepEqual(toggleNotes(task({ noteIds: ['a'] }), ['b', 'a']), ['a', 'b'])
+  assert.deepEqual(toggleNotes(task({ noteIds: ['a', 'b'] }), ['a']), ['b'])
+  assert.equal(toggleNotes(task({ noteIds: ['a'] }), ['a']), undefined)
+})
+
+test('Attach to Task offers the tasks still to do, soonest first', () => {
+  const list = [task({ id: 'later', date: '2026-12-30' }), task({ id: 'old', createdAt: 1 }), task({ id: 'done', done: true }), task({ id: 'soon', date: '2026-12-27' }), task({ id: 'new', createdAt: 9 }), task({ id: 'arch', archived: true })]
+  assert.deepEqual(openTasks(list).map((t) => t.id), ['soon', 'later', 'new', 'old'])
 })

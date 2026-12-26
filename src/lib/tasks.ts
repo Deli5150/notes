@@ -1,4 +1,4 @@
-import type { Task, TaskColumn, TaskPriority, TaskRepeat } from './types'
+import type { Note, Task, TaskColumn, TaskPriority, TaskRepeat } from './types'
 
 // Tasks' dates: each task's day is a plain YYYY-MM-DD (the calendar day, wherever you are), with an
 // optional reminder time. These are the pure parts: days, grouping, repeating.
@@ -157,6 +157,28 @@ export function cleanLink(text: string): string | null {
   } catch {
     return null
   }
+}
+
+/** The notes attached to a task that are still there (deleted ones, and ones another device
+ *  removed, are left out), in the order they were attached. */
+export function attachedNotes(task: Pick<Task, 'noteIds'>, notes: Note[]): Note[] {
+  if (!task.noteIds?.length) return []
+  const byId = new Map(notes.map((n) => [n.id, n]))
+  return task.noteIds.map((id) => byId.get(id)).filter((n): n is Note => Boolean(n && !n.deletedAt))
+}
+
+/** Attaches the notes to the task, or takes them off if they're all on it already. */
+export function toggleNotes(task: Pick<Task, 'noteIds'>, ids: string[]): string[] | undefined {
+  const have = task.noteIds ?? []
+  const next = ids.every((id) => have.includes(id)) ? have.filter((id) => !ids.includes(id)) : [...have, ...ids.filter((id) => !have.includes(id))]
+  return next.length ? next : undefined
+}
+
+/** Tasks still to do (not done, not archived): dated ones first by day, then the rest, newest first. */
+export function openTasks(tasks: Task[]): Task[] {
+  return tasks
+    .filter((t) => !t.done && !t.archived)
+    .sort((a, b) => (a.date && b.date ? a.date.localeCompare(b.date) || (a.time ?? '').localeCompare(b.time ?? '') : a.date ? -1 : b.date ? 1 : b.createdAt - a.createdAt))
 }
 
 /** A link's short name: its site without www. */

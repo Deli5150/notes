@@ -1,4 +1,4 @@
-import { AlarmClock, Archive, ArchiveRestore, Bell, CalendarDays, Check, ChevronRight, Copy, ExternalLink, Filter, Flag, ImagePlus, ImageUp, ListChecks, MoreHorizontal, Plus, Repeat, Search, Tag, Trash2, X } from 'lucide-react'
+import { AlarmClock, Archive, ArchiveRestore, Bell, CalendarDays, Check, ChevronRight, Copy, ExternalLink, FileText, Filter, Flag, ImagePlus, ImageUp, ListChecks, MoreHorizontal, Pencil, Plus, Repeat, Search, Tag, Trash2, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { attachmentSrcSync, attachmentUrl, putBlob } from '../lib/attachments'
 import { isPhone } from '../lib/phone'
@@ -10,6 +10,7 @@ import { uid } from '../lib/defaults'
 import type { Task, TaskColumn, TaskPriority } from '../lib/types'
 import { confirm, menuUnder, openDialog, prompt, showMenu, toast, type MenuItem } from './overlays'
 import { TaskBadges } from './TaskParts'
+import { CardAttachedNotes } from './TaskNotes'
 import { DateField, RepeatField, SelectField, Tally, TimeField } from './Pickers'
 import { TitleField } from './TitleField'
 
@@ -778,6 +779,11 @@ function CardDetails({ id, close }: { id: string; close: () => void }) {
           <CardNotes value={task.notes ?? ''} onChange={(v) => set({ notes: v || undefined })} items={checklist.map((c) => c.text).join('\n') + item} />
 
           <div className="cd-label">
+            <FileText size={14} /> Notes
+          </div>
+          <CardAttachedNotes task={task} close={close} />
+
+          <div className="cd-label">
             <ListChecks size={14} /> Checklist
             {total > 0 && (
               <span className="cd-progress-text">
@@ -830,7 +836,12 @@ function CardDetails({ id, close }: { id: string; close: () => void }) {
             ))}
           </div>
 
-          <div className="cd-label">Labels</div>
+          <div className="cd-label">
+            Labels
+            <button className="cd-label-edit" title="Rename, recolour, remove or add labels" onClick={openLabels}>
+              <Pencil size={12} /> Edit
+            </button>
+          </div>
           <div className="cd-chips">
             {labels.map((l) => {
               const on = Boolean(task.labels?.includes(l.id))
@@ -937,6 +948,7 @@ function LabelsDialog({ close }: { close: () => void }) {
     <div className="alert board-dialog">
       <div className="alert-title">Labels</div>
       <div className="board-dialog-list">
+        {!labels.length && <div className="board-dialog-empty">No labels yet.</div>}
         {labels.map((l) => (
           <div key={l.id} className="label-row">
             <button className="label-swatch" style={{ background: colorHex(l.color) }} title="Colour" onClick={(e) => menuUnder(e.currentTarget, TASK_COLORS.map(([name, hex]) => ({ label: name[0].toUpperCase() + name.slice(1), icon: <span className="menu-dot" style={{ background: hex }} />, checked: l.color === name, onClick: () => save(labels.map((x) => (x.id === l.id ? { ...x, color: name } : x))) })))} />
@@ -944,8 +956,11 @@ function LabelsDialog({ close }: { close: () => void }) {
             <button
               className="tb-btn is-small"
               title="Delete label"
-              onClick={() => {
-                save(labels.filter((x) => x.id !== l.id))
+              onClick={async () => {
+                // It comes off every task that has it: ask first when some do.
+                const used = useStore.getState().tasks.filter((t) => t.labels?.includes(l.id)).length
+                if (used && !(await confirm({ title: `Remove “${l.name}”?`, message: `It comes off the ${used === 1 ? 'task' : `${used} tasks`} that ${used === 1 ? 'has' : 'have'} it.`, ok: 'Remove', danger: true }))) return
+                save(useStore.getState().settings.taskLabels.filter((x) => x.id !== l.id))
                 const s = useStore.getState()
                 s.patchTasks(s.tasks.filter((t) => t.labels?.includes(l.id)).map((t) => [t.id, { labels: t.labels!.filter((x) => x !== l.id) }]))
               }}

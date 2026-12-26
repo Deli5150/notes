@@ -4,6 +4,7 @@ import { AlignCenter, AlignJustify, AlignLeft, AlignRight, Bold, IndentDecrease,
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { FONT_FAMILIES, HIGHLIGHTS, TEXT_COLORS } from '../editor/setup'
 import { keysLabel, withKeys } from '../lib/shortcuts'
+import { safeArea } from '../lib/phone'
 
 // The "Aa" panel: Apple Notes' paragraph styles, then text styles, highlights, colours, fonts,
 // sizes, alignment and indentation.
@@ -60,7 +61,8 @@ export function FormatPanel({ editor, anchor, onClose }: { editor: Editor; ancho
   useLayoutEffect(() => {
     const r = ref.current?.getBoundingClientRect()
     if (!r) return
-    setPos({ left: Math.max(8, Math.min(anchor.left - 8, innerWidth - r.width - 8)), top: anchor.bottom + 6 })
+    const safe = safeArea()
+    setPos({ left: Math.max(8 + safe.left, Math.min(anchor.left - 8, innerWidth - r.width - 8 - safe.right)), top: anchor.bottom + 6 })
   }, [anchor])
 
   useEffect(() => {

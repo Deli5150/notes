@@ -6793,3 +6793,300 @@ body.is-float-window {
   min-height: 140px;
   font-size: 15px;
 }
+
+/* ── Notes attached to tasks (src/ui/TaskNotes.tsx) ─────────────────────────────────────────── */
+
+.task-note-chip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.task-link.is-note {
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
+  min-width: 0;
+}
+
+.task-link.is-note > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.task-note-remove {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin-left: 2px;
+  border-radius: 999px;
+  color: var(--dim);
+}
+
+.task-note-remove:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.cd-notes,
+.task-form-notes-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.cd-notes .task-link,
+.task-form-notes-list .task-link {
+  height: 26px;
+  max-width: 240px;
+  padding: 0 10px;
+  border-radius: 13px;
+  font-size: 12.5px;
+  gap: 5px;
+}
+
+.cd-notes .task-link svg,
+.task-form-notes-list .task-link svg {
+  width: 13px;
+  height: 13px;
+}
+
+.task-form-notes-list {
+  padding-left: 28px;
+}
+
+/* The picker (Attach a Note, Attach to a Task): a search field over a list. */
+.picker {
+  width: min(420px, calc(100vw - 32px));
+  height: min(520px, calc(100vh - 80px));
+  display: flex;
+  flex-direction: column;
+  padding: 14px 14px 10px;
+}
+
+.picker-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.picker-title {
+  flex: 1;
+  font-size: 16px;
+  font-weight: 650;
+  padding-left: 4px;
+}
+
+.picker-search {
+  margin-bottom: 8px;
+  color: var(--dim);
+}
+
+.picker-search input {
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border: none;
+  outline: none;
+  font: inherit;
+  color: var(--text);
+}
+
+.picker-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0 -4px;
+  padding: 0 4px;
+}
+
+.picker-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  text-align: left;
+  color: var(--text);
+}
+
+.picker-item.is-on {
+  background: var(--hover);
+}
+
+.picker-item.is-extra {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.picker-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: var(--dim);
+}
+
+.picker-item.is-extra .picker-icon {
+  color: var(--accent);
+}
+
+.picker-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.picker-label,
+.picker-sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.picker-sub {
+  font-size: 12px;
+  color: var(--dim);
+}
+
+.picker-check {
+  flex: none;
+  color: var(--accent);
+}
+
+.picker-empty {
+  padding: 24px 0;
+  text-align: center;
+  color: var(--dim);
+}
+
+.is-phone .picker {
+  width: calc(100vw - 24px);
+  height: min(600px, calc(100vh - 48px - var(--safe-top) - var(--safe-bottom)));
+}
+
+.is-phone .picker-item {
+  min-height: 54px;
+  padding: 8px 12px;
+  border-radius: 16px;
+  font-size: 16px;
+}
+
+.is-phone .picker-head .tb-btn {
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  background: var(--glass);
+  box-shadow: var(--glass-rim);
+}
+
+.is-phone .cd-notes .task-link,
+.is-phone .task-form-notes-list .task-link {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  font-size: 14px;
+}
+
+.is-phone .task-note-remove {
+  width: 32px;
+  height: 32px;
+}
+
+/* Task details → Labels → Edit: opens the Labels dialog (rename, colour, remove, new). */
+.cd-label-edit {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--accent);
+}
+
+.cd-label-edit:hover {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.board-dialog-empty {
+  padding: 12px 0;
+  text-align: center;
+  color: var(--dim);
+}
+
+.is-phone .cd-label-edit {
+  height: 32px;
+  padding: 0 12px;
+  font-size: 14px;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.is-phone .board-dialog {
+  width: calc(100vw - 48px);
+}
+
+.is-phone .label-row {
+  gap: 10px;
+}
+
+.is-phone .label-row .field {
+  height: 42px;
+  font-size: 16px;
+  border-radius: 12px;
+}
+
+.is-phone .label-swatch {
+  width: 30px;
+  height: 30px;
+}
+
+.is-phone .label-row .tb-btn {
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  border-radius: 999px;
+}
+
+/* Android, wide (a phone turned sideways, a tablet): the page runs edge to edge, so keep it clear of
+   the status bar, the navigation bar, the camera hole and the rounded screen corners — all in
+   --safe-area-inset-* from NotesNativePlugin (sideways the status bar is hidden, user's request). */
+.app.is-android:not(.is-phone) {
+  padding: var(--safe-area-inset-top, 0px) var(--safe-area-inset-right, 0px) var(--safe-area-inset-bottom, 0px) var(--safe-area-inset-left, 0px);
+}
+
+/* …and what floats above it there: dialogs (and Settings) centre in the safe area, the toast and the
+   update card sit inside it. Menus and dropdowns are kept inside by script (phone.ts safeArea). */
+.app.is-android:not(.is-phone) .scrim {
+  padding: var(--safe-area-inset-top, 0px) var(--safe-area-inset-right, 0px) var(--safe-area-inset-bottom, 0px) var(--safe-area-inset-left, 0px);
+}
+
+.app.is-android:not(.is-phone) .dialog:not(.is-full) {
+  max-width: calc(100vw - 40px - var(--safe-area-inset-left, 0px) - var(--safe-area-inset-right, 0px));
+  max-height: calc(100vh - 40px - var(--safe-area-inset-top, 0px) - var(--safe-area-inset-bottom, 0px));
+}
+
+.app.is-android:not(.is-phone) .dialog.is-full {
+  inset: var(--safe-area-inset-top, 0px) var(--safe-area-inset-right, 0px) var(--safe-area-inset-bottom, 0px) var(--safe-area-inset-left, 0px);
+}
+
+.app.is-android:not(.is-phone) .toast {
+  bottom: calc(22px + var(--safe-area-inset-bottom, 0px));
+  margin-left: calc((var(--safe-area-inset-left, 0px) - var(--safe-area-inset-right, 0px)) / 2);
+}
+
+.app.is-android:not(.is-phone) .update-sheet {
+  right: calc(18px + var(--safe-area-inset-right, 0px));
+  bottom: calc(18px + var(--safe-area-inset-bottom, 0px));
+}

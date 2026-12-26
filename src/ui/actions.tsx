@@ -2,7 +2,7 @@ import type { Editor as TEditor } from '@tiptap/core'
 import { putAttachment } from '../lib/attachments'
 import { openImageWand } from './ImageWand'
 import { openCanvas } from '../canvas/state'
-import { Copy, CornerDownRight, FileDown, FileText, FolderInput, FolderPlus, Lock, LockOpen, Pin, PinOff, Plus, Printer, Trash2 } from 'lucide-react'
+import { Copy, CornerDownRight, FileDown, FileText, FolderInput, FolderPlus, ListTodo, Lock, LockOpen, Pin, PinOff, Plus, Printer, Trash2 } from 'lucide-react'
 import { insertAttachments, insertFiles, insertLinkPreview } from '../editor/setup'
 import { canPreview } from '../lib/linkPreview'
 import { captureCamera } from '../editor/Capture'
@@ -22,6 +22,7 @@ import { PasswordSetup } from './PasswordSetup'
 import { FolderGlyph } from './FolderIcon'
 import { isSystemFolder } from '../lib/defaults'
 import { openSmartFolder } from './SmartFolder'
+import { attachToTaskMenu } from './TaskNotes'
 
 // What the toolbar, menus, keyboard shortcuts and the desktop app's menu bar do.
 
@@ -262,6 +263,7 @@ export function noteMenu(notes = selectedNotes()): MenuItem[] {
     { label: 'Move to', icon: <FolderInput size={14} />, submenu: moveMenu(notes) },
     ...(one ? [{ label: 'Duplicate', icon: <Copy size={14} />, shortcut: keysLabel('duplicate'), onClick: () => duplicate(one) }] : []),
     ...(one ? [{ label: 'Share', submenu: shareMenu(one) }] : []),
+    { label: 'Attach to Task', icon: <ListTodo size={14} />, submenu: attachToTaskMenu(notes) },
     { separator: true },
     { label: 'Delete', icon: <Trash2 size={14} />, danger: true, onClick: () => void deleteNotes(notes) }
   ]

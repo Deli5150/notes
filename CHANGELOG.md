@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.0.12-beta.4] - 2026-12-26
+
+- Attach notes to tasks: Attach Note in a task's details, or Attach to Task in a note's menu (long press or right-click) to add it to a task or start a new one with it. Attached notes show on the task as chips that open the note
+- Labels: Edit beside Labels in a task's details renames, recolours, removes and adds labels (removing one that's in use asks first)
+- Android, turned sideways: the status bar is hidden (swipe down from the top to see it), and the app keeps clear of the camera hole, the gesture bar and the screen's rounded corners, menus, dialogs and Settings included
+
 ## [1.0.12-beta.3] - 2026-12-26
 
 - Phones: while the keyboard is up or New Task is open, the sync, Recently Deleted, Feedback and new note/task buttons get out of the way instead of sitting on top of the keyboard

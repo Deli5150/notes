@@ -247,6 +247,8 @@ export interface Task {
   labels?: string[]
   /** A web address that goes with it (shown as a chip that opens it). */
   link?: string | null
+  /** Notes attached to it (note ids, user's request 2026-12-26): chips that open the note. */
+  noteIds?: string[]
   /** Pictures (attachment ids); the first is the card's cover on the Board. */
   images?: string[]
   checklist?: ChecklistItem[]

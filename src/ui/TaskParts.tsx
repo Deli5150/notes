@@ -1,10 +1,12 @@
 import { AlarmClock, Bell, Check, ChevronRight, Flag, Link2, ListChecks, Maximize2, Plus, Repeat, Trash2 } from 'lucide-react'
+import { useShallow } from 'zustand/react/shallow'
+import { NoteChip } from './TaskNotes'
 import { useRef, useState } from 'react'
 import { allowReminders } from '../lib/reminders'
 import { isPhone } from '../lib/phone'
 import { openExternal } from '../lib/storage'
 import { useStore } from '../lib/store'
-import { addDays, colorHex, dayLabel, groupTasks, linkName, PRIORITIES, progress, REPEATS, timeLabel, today } from '../lib/tasks'
+import { addDays, attachedNotes, colorHex, dayLabel, groupTasks, linkName, PRIORITIES, progress, REPEATS, timeLabel, today } from '../lib/tasks'
 import type { Task } from '../lib/types'
 import { useUi } from '../lib/ui'
 import { toast } from './overlays'
@@ -120,7 +122,8 @@ export function TaskBadges({ task }: { task: Task }) {
   const [done, total] = progress(task)
   const prio = PRIORITIES.find(([p]) => p === task.priority)
   const mine = (task.labels ?? []).map((id) => labels.find((l) => l.id === id)).filter((l): l is NonNullable<typeof l> => Boolean(l))
-  if (!prio && !mine.length && !total && !task.link) return null
+  const notes = useStore(useShallow((s) => attachedNotes(task, s.notes)))
+  if (!prio && !mine.length && !total && !task.link && !notes.length) return null
   return (
     <span className="task-badges">
       {prio && (
@@ -134,6 +137,9 @@ export function TaskBadges({ task }: { task: Task }) {
         </span>
       ))}
       {task.link && <LinkChip url={task.link} />}
+      {notes.map((n) => (
+        <NoteChip key={n.id} note={n} />
+      ))}
       {total > 0 && (
         <span className={`task-check-count${done === total ? ' is-all' : ''}`}>
           <ListChecks size={11} /> {done}/{total}

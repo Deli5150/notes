@@ -5,6 +5,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
@@ -89,10 +90,13 @@ public class NotesNativePlugin extends Plugin {
             // The keyboard covers the navigation bar: the page ends above it.
             v.setPadding(0, 0, 0, keyboard ? ime.bottom : 0);
             float density = getActivity().getResources().getDisplayMetrics().density;
-            insets.put("top", Math.round(bars.top / density));
-            insets.put("bottom", keyboard ? 0 : Math.round(bars.bottom / density));
-            insets.put("left", Math.round(bars.left / density));
-            insets.put("right", Math.round(bars.right / density));
+            // The screen's rounded corners: keep content off them too (most of all sideways, with
+            // no status bar along the top). A corner of radius r is clear 0.3·r in from both edges.
+            int[] corner = cornerRoom(v);
+            insets.put("top", Math.round(Math.max(bars.top, corner[0]) / density));
+            insets.put("bottom", keyboard ? 0 : Math.round(Math.max(bars.bottom, corner[1]) / density));
+            insets.put("left", Math.round(Math.max(bars.left, corner[2]) / density));
+            insets.put("right", Math.round(Math.max(bars.right, corner[3]) / density));
             // Whether the keyboard is up: when it goes away the page stops editing (no cursor left behind).
             insets.put("keyboard", keyboard);
             notifyListeners("insets", insets);
@@ -103,6 +107,50 @@ public class NotesNativePlugin extends Plugin {
                 .build();
         });
         ViewCompat.requestApplyInsets(decor);
+        statusBarFor(getActivity().getResources().getConfiguration());
+    }
+
+    // ── Landscape: no status bar ───────────────────────────────────────────────────────────
+    // Turned sideways the phone is short, and the status bar (time, battery) sat over the app's top
+    // row (user's request, 2026-12-26). It's hidden then; a swipe down from the top shows it for a
+    // moment. Upright it's back. The page hears the new insets as usual (top becomes 0).
+
+    private void statusBarFor(Configuration config) {
+        Window window = getActivity().getWindow();
+        WindowInsetsControllerCompat bars = WindowCompat.getInsetsController(window, window.getDecorView());
+        if (config.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+            bars.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            bars.hide(WindowInsetsCompat.Type.statusBars());
+        } else {
+            bars.show(WindowInsetsCompat.Type.statusBars());
+        }
+    }
+
+    @Override
+    protected void handleOnConfigurationChanged(Configuration config) {
+        super.handleOnConfigurationChanged(config);
+        statusBarFor(config);
+    }
+
+    /** Room the rounded screen corners need along each edge (pixels): top, bottom, left, right. */
+    private int[] cornerRoom(View v) {
+        int[] room = new int[4];
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return room;
+        android.view.WindowInsets raw = v.getRootWindowInsets();
+        if (raw == null) return room;
+        int tl = radius(raw, android.view.RoundedCorner.POSITION_TOP_LEFT), tr = radius(raw, android.view.RoundedCorner.POSITION_TOP_RIGHT);
+        int bl = radius(raw, android.view.RoundedCorner.POSITION_BOTTOM_LEFT), br = radius(raw, android.view.RoundedCorner.POSITION_BOTTOM_RIGHT);
+        room[0] = Math.round(Math.max(tl, tr) * 0.3f);
+        room[1] = Math.round(Math.max(bl, br) * 0.3f);
+        room[2] = Math.round(Math.max(tl, bl) * 0.3f);
+        room[3] = Math.round(Math.max(tr, br) * 0.3f);
+        return room;
+    }
+
+    private static int radius(android.view.WindowInsets raw, int position) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return 0;
+        android.view.RoundedCorner c = raw.getRoundedCorner(position);
+        return c == null ? 0 : c.getRadius();
     }
 
     /** The bars' sizes now (CSS pixels): { top, bottom, left, right }. */

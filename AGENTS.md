@@ -84,7 +84,7 @@ features and build commands.
   NotesNativePlugin.java: edge to edge on every WebView (Capacitor's SystemBars insets handling is
   off in capacitor.config.ts; the plugin sends the bars' sizes as --safe-area-inset-*, zeroes the
   bars for the WebView without consuming insets so the keyboard still works, and pads for the
-  keyboard), bar icon colour, sign-in, updater (src/lib/android.ts).
+  keyboard), bar icon colour, sign-in, updater (src/lib/android.ts). Sideways (landscape) the status bar is hidden (`statusBarFor`, swipe down shows it for a moment; user's request 2026-12-26), the insets also keep 0.3× the rounded screen corners' radius clear (`cornerRoom`), and the wide layout (`.app.is-android:not(.is-phone)`, a phone sideways or a tablet) is padded by all four insets, so the camera hole, gesture bar and corners don't cover anything; what floats above it keeps clear too (the scrim is padded so dialogs and Settings centre in the safe area, the toast and update card are moved in, and menus, dropdowns and the format panel clamp to `safeArea()` in src/lib/phone.ts).
   Icons from assets/src/icon.svg by `npm run icons` (adaptive icon too). Google sign-in: Google's
   Android authorization API (`googleAuthorize`, play-services-auth) gives drive.appdata access
   tokens; it needs Android OAuth clients (package app.notes.android + the release and debug key
@@ -148,7 +148,7 @@ features and build commands.
   with `--use-fake-device-for-media-stream --use-fake-ui-for-media-stream` and `window.__fakeService`.
 - Tasks (2026-12-18, first beta): `tasks` collection in AppData (types.ts `Task`: title, notes,
   `date` YYYY-MM-DD, `time` HH:MM = a reminder, `repeat`, `flagged`, `priority` (shown as 1–4 tally marks, Pickers.tsx `Tally`), `labels`, `link` (tasks.ts `cleanLink`; a chip that opens it), `images` (attachment ids, synced like notes' via syncRunner `usedAttachments`; the first shows at the left of its Board card),
-  `checklist`, `column`, `order`, `archived`, `done`), synced like notes (`tasks:<id>` entries).
+  `checklist`, `column`, `order`, `archived`, `done`, `noteIds` = attached notes, user's request 2026-12-26: src/ui/TaskNotes.tsx, chips that open the note (`openAttachedNote`), Attach Note in the details screen (a searchable picker), and Attach to Task in a note's menu (open tasks, `openTasks`; New Task… passes `noteIds` to `newTask`); deleted notes just drop out (`attachedNotes`)), synced like notes (`tasks:<id>` entries).
   The sidebar's top row is a Notes | Tasks switch (Sidebar.tsx `ModeSwitch`, `ui.tasks`; Notes is
   the default): Tasks turns the whole sidebar into the task list (src/ui/TaskList.tsx: search, add,
   `AllTasks` grouped by src/lib/tasks.ts `groupTasks`) and puts src/ui/Tasks.tsx in the note's
@@ -157,7 +157,7 @@ features and build commands.
   lists overdue). Board (src/ui/Board.tsx, the user called it "canvas" but Canvas is the drawing
   feature): kanban columns in `settings.taskColumns` (synced; colour, card limit, one `done` column
   that ticks its cards, collapse, sort, reorder by dragging the header), labels in
-  `settings.taskLabels`, cards dragged by pointer events (touch: long press), right-click menu,
+  `settings.taskLabels` (Labels dialog: Board's Labels button, or Edit beside Labels in a task's details), cards dragged by pointer events (touch: long press), right-click menu,
   `openCard` details dialog (pictures, description, checklist, status, priority, labels, due, link, archive; full screen on a phone, where tapping a task in the list opens it too). The scroll wheel
   outside a column scrolls the Board sideways (a column scrolls its own cards).
   Archived tasks are hidden everywhere but the Archived dialog. Ticking a repeating task moves it

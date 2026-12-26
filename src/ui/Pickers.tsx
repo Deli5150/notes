@@ -2,7 +2,7 @@ import { AlarmClock, Bell, CalendarDays, Check, ChevronDown, ChevronLeft, Chevro
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { addDays, cleanLink, TALLY, dayLabel, monthGrid, parseDay, REPEATS, timeLabel, today, WEEK_START } from '../lib/tasks'
-import { usePhone } from '../lib/phone'
+import { safeArea, usePhone } from '../lib/phone'
 import type { TaskPriority, TaskRepeat } from '../lib/types'
 
 // Notes' own day and time pickers, used everywhere instead of the system's (square, and they
@@ -42,10 +42,12 @@ export function Drop({ anchor, onClose, grow, children }: { anchor: HTMLElement;
       }
       const r = anchor.getBoundingClientRect()
       const h = el.offsetHeight
+      // Clear of the screen's edges (Android, sideways: the camera hole and rounded corners too).
+      const safe = safeArea()
       let top = r.bottom + 6
       // In the Quick Task window the window grows instead.
-      if (!grow && top + h > innerHeight - 8) top = Math.max(8, r.top - h - 6)
-      setPos({ left: Math.max(8, Math.min(r.left, innerWidth - w - 8)), top })
+      if (!grow && top + h > innerHeight - 8 - safe.bottom) top = Math.max(8 + safe.top, r.top - h - 6)
+      setPos({ left: Math.max(8 + safe.left, Math.min(r.left, innerWidth - w - 8 - safe.right)), top })
     }
     place()
     if (!phone) return
