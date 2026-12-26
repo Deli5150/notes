@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.0.12-beta.3] - 2026-12-26
+
+- Phones: while the keyboard is up or New Task is open, the sync, Recently Deleted, Feedback and new note/task buttons get out of the way instead of sitting on top of the keyboard
+- Phones: the New Task window is taller, with more room for its notes
+
 ## [1.0.12-beta.2] - 2026-12-26
 
 - Nothing theme: the folder you pick shows its name again (it was white on white, or black on black), and the picked subfolder chip shows its name again

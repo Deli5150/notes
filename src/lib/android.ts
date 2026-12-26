@@ -71,6 +71,8 @@ export function startInsets(): void {
       if (el instanceof HTMLElement && (el.isContentEditable || el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement)) el.blur()
     }
     keyboard = Boolean(i.keyboard)
+    // app.css hides the list's bottom row and the new-note button while typing (they'd sit on the keyboard).
+    document.documentElement.toggleAttribute('data-keyboard', keyboard)
   })
 }
 

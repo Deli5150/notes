@@ -6755,3 +6755,41 @@ body.is-float-window {
   padding: 0;
   border-radius: 999px;
 }
+
+/* While the keyboard is up, or a dialog (New Task, …) is open over the list, the list's bottom row
+   (sync, Recently Deleted, Feedback) and the new-note button get out of the way: they have nothing
+   to do with what's being typed, and would otherwise ride on top of the keyboard. data-keyboard
+   comes from src/lib/android.ts. */
+.is-phone .sidebar-bottom,
+.is-phone .phone-fab {
+  transition:
+    opacity 0.2s ease,
+    transform 0.6s var(--ease-swell),
+    visibility 0s linear 0s;
+}
+
+:root[data-keyboard] .is-phone .sidebar-bottom,
+.is-phone:has(.scrim, .drop-scrim) .sidebar-bottom,
+:root:has(.drop-scrim) .is-phone .sidebar-bottom {
+  display: none;
+}
+
+:root[data-keyboard] .is-phone .phone-fab,
+.is-phone:has(.scrim, .drop-scrim) .phone-fab,
+:root:has(.drop-scrim) .is-phone .phone-fab {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: scale(0.8);
+  transition:
+    opacity 0.15s ease,
+    transform 0.2s ease,
+    visibility 0s linear 0.15s;
+}
+
+/* New Task on a phone: with the bottom row out of the way there's room for a taller window, so its
+   notes get space to write in (user's request). */
+.is-phone .task-form-notes {
+  min-height: 140px;
+  font-size: 15px;
+}
