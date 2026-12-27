@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.0.13-beta.2] - 2026-12-27
+
+- Android, Mac and Windows: Web Summaries is in the drop-down menu with All Notes and Quick Notes, instead of among your pinned folders. The summaries you already saved move there by themselves
+
 ## [1.0.13-beta.1] - 2026-12-27
 
 - Android: save a web page's summary from SearchUP. Save to Delta Notes opens it as a new note in a Web Summaries folder, with the page's title, a link to it and the date

@@ -12,9 +12,6 @@ export interface Incoming {
   text: string
 }
 
-/** Web Summaries has the same id on every device, so that Sync sees one folder. */
-export const WEB_SUMMARIES = 'web-summaries'
-
 const webAddress = (s: string): URL | null => {
   try {
     const u = new URL(s)

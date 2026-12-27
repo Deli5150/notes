@@ -16,8 +16,8 @@ import { desktop, isMac } from '../lib/storage'
 import { keysLabel } from '../lib/shortcuts'
 import { noteById, useStore } from '../lib/store'
 import { useUi } from '../lib/ui'
-import { sharedHtml, summaryHtml, WEB_SUMMARIES, type Incoming } from '../lib/incoming'
-import { DEFAULT_FOLDER, QUICK_NOTES, type Folder, type Note, type Paper } from '../lib/types'
+import { sharedHtml, summaryHtml, type Incoming } from '../lib/incoming'
+import { DEFAULT_FOLDER, QUICK_NOTES, WEB_SUMMARIES, type Folder, type Note, type Paper } from '../lib/types'
 import { confirm, openDialog, prompt, toast, type MenuItem } from './overlays'
 import { PasswordSetup } from './PasswordSetup'
 import { FolderGlyph } from './FolderIcon'
@@ -68,10 +68,7 @@ export function saveIncoming(e: Incoming): void {
   if (e.page) {
     folderId = WEB_SUMMARIES
     const { folders } = useStore.getState()
-    if (!folders.some((f) => f.id === WEB_SUMMARIES)) {
-      const order = Math.max(0, ...folders.filter((f) => !f.parentId).map((f) => f.order + 1))
-      useStore.setState({ folders: [...folders, { id: WEB_SUMMARIES, name: 'Web Summaries', createdAt: Date.now(), order, icon: 'lucide:Globe' }] })
-    }
+    if (!folders.some((f) => f.id === WEB_SUMMARIES)) useStore.setState({ folders: [...folders, { id: WEB_SUMMARIES, name: 'Web Summaries', createdAt: Date.now(), order: 0, icon: 'lucide:Globe' }] })
   }
   const note = useStore.getState().createNote(folderId, e.page ? summaryHtml(e) : sharedHtml(e.text), { name: e.title.replace(/\s+/g, ' ').trim() })
   const ui = useUi.getState()
@@ -144,7 +141,7 @@ export function moveMenu(notes = selectedNotes()): MenuItem[] {
     onClick: () => moveTo(notes, f.id),
     ...extra
   })
-  const system = [QUICK_NOTES, DEFAULT_FOLDER].map((id) => regular.find((f) => f.id === id)).filter((f): f is Folder => Boolean(f))
+  const system = [QUICK_NOTES, WEB_SUMMARIES, DEFAULT_FOLDER].map((id) => regular.find((f) => f.id === id)).filter((f): f is Folder => Boolean(f))
   const pinned = regular.filter((f) => !f.parentId && !isSystemFolder(f.id)).sort(byOrder)
   // Each pinned folder's subfolders (all levels), shown with where they live.
   const subs: MenuItem[] = []

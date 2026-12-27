@@ -1,6 +1,6 @@
 import { clearCompleted, refreshFeed, useServices } from '../lib/feeds'
 import { serviceById } from '../lib/services'
-import { ArrowUpDown, CalendarCheck, ChevronDown, ChevronUp, StickyNote, CircleCheck, RefreshCw, Cloud, CloudOff, FolderCog, Hash, Layers, ListPlus, MessageSquareText, PanelLeftClose, Plus, Search, Settings, SquarePen, Trash2, X, Zap } from 'lucide-react'
+import { ArrowUpDown, CalendarCheck, ChevronDown, ChevronUp, StickyNote, CircleCheck, RefreshCw, Cloud, CloudOff, FolderCog, Globe, Hash, Layers, ListPlus, MessageSquareText, PanelLeftClose, Plus, Search, Settings, SquarePen, Trash2, X, Zap } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { isSystemFolder } from '../lib/defaults'
@@ -8,7 +8,7 @@ import { allTags, matchesSmart } from '../lib/query'
 import { folderTree, useStore } from '../lib/store'
 import { useSyncState } from '../lib/syncRunner'
 import { sameSource, useUi } from '../lib/ui'
-import { DEFAULT_FOLDER, QUICK_NOTES, type Folder, type SortBy } from '../lib/types'
+import { DEFAULT_FOLDER, QUICK_NOTES, WEB_SUMMARIES, type Folder, type SortBy } from '../lib/types'
 import { newFolder, newNote, newSmartFolder } from './actions'
 import { newTask } from './QuickTask'
 import { withKeys } from '../lib/shortcuts'
@@ -385,6 +385,10 @@ function SourceSwitcher() {
     const items: MenuItem[] = [
       { label: `All Notes`, icon: <Layers size={14} />, shortcut: String(live), checked: source.kind === 'all', onClick: () => select({ kind: 'all' }) },
       { label: 'Quick Notes', icon: <Zap size={14} />, shortcut: String(counts.get(QUICK_NOTES) ?? 0), checked: sameSource(source, { kind: 'folder', id: QUICK_NOTES }), onClick: () => select({ kind: 'folder', id: QUICK_NOTES }) },
+      // Once there's a summary in it: not everyone has SearchUP.
+      ...(counts.get(WEB_SUMMARIES) || sameSource(source, { kind: 'folder', id: WEB_SUMMARIES })
+        ? [{ label: 'Web Summaries', icon: <Globe size={14} />, shortcut: String(counts.get(WEB_SUMMARIES) ?? 0), checked: sameSource(source, { kind: 'folder', id: WEB_SUMMARIES }), onClick: () => select({ kind: 'folder', id: WEB_SUMMARIES }) }]
+        : []),
       { label: 'Unfiled', shortcut: String(counts.get(DEFAULT_FOLDER) ?? 0), checked: sameSource(source, { kind: 'folder', id: DEFAULT_FOLDER }), onClick: () => select({ kind: 'folder', id: DEFAULT_FOLDER }) },
       { separator: true },
       ...(smart.length ? [{ header: true, label: 'Smart Folders' } as MenuItem] : []),

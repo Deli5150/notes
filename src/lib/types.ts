@@ -275,6 +275,8 @@ export interface AppData {
 }
 
 export const QUICK_NOTES = 'quick'
+/** Pages' summaries saved from SearchUP. Made with the first one, with the same id on every device so that Sync sees one folder. */
+export const WEB_SUMMARIES = 'web-summaries'
 export const DEFAULT_FOLDER = 'notes'
 
 export type CanvasBackground = 'outline' | 'clear' | 'white'

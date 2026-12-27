@@ -1,4 +1,4 @@
-import { DEFAULT_FOLDER, QUICK_NOTES, type AppData, type Folder, type Note, type Settings } from './types'
+import { DEFAULT_FOLDER, QUICK_NOTES, WEB_SUMMARIES, type AppData, type Folder, type Note, type Settings } from './types'
 
 export const DEFAULT_SETTINGS: Settings = {
   appearance: 'system',
@@ -51,7 +51,8 @@ export const systemFolders = (now = Date.now()): Folder[] => [
   { id: DEFAULT_FOLDER, name: 'Notes', createdAt: now, order: -1 }
 ]
 
-export const isSystemFolder = (id: string): boolean => id === QUICK_NOTES || id === DEFAULT_FOLDER
+/** Notes' own places: in the switcher's menu, never a pinned tile, and not renamed or deleted. */
+export const isSystemFolder = (id: string): boolean => id === QUICK_NOTES || id === DEFAULT_FOLDER || id === WEB_SUMMARIES
 
 const WELCOME = `<p>Notes keeps your thoughts, lists and pictures together, and syncs them with your Google account.</p>
 <h2>Make it yours</h2>
