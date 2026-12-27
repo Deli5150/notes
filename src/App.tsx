@@ -10,10 +10,10 @@ import { applyImport, importFiles } from './import'
 import * as exporter from './lib/export'
 import * as lock from './lib/lock'
 import { dropIfBlank, flushSave, useStore } from './lib/store'
-import { onNewNoteRequest, onNewTaskRequest, onPen, onRecordRequest, paintBars, startInsets } from './lib/android'
+import { onIncoming, onNewNoteRequest, onNewTaskRequest, onPen, onRecordRequest, paintBars, startInsets } from './lib/android'
 import { backToList, isPhone, usePhone } from './lib/phone'
 import { desktop, isAndroid, isMac } from './lib/storage'
-import { addCanvas, newNote, newQuickNote, newRecording } from './ui/actions'
+import { addCanvas, newNote, newQuickNote, newRecording, saveIncoming } from './ui/actions'
 import { TasksView } from './ui/Tasks'
 import { startReminders } from './lib/reminders'
 import { startGoogleTasks, syncGoogleTasks, useGoogleTasks } from './lib/gsync'
@@ -162,6 +162,7 @@ export default function App() {
       newQuickNote()
     })
     onRecordRequest(() => void newRecording())
+    onIncoming(saveIncoming)
     // The Quick Task tile / icon shortcut: Tasks, with the New Task form open.
     onNewTaskRequest(() => {
       useUi.setState({ settings: null, tasks: true })

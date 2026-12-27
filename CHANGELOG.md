@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.0.13-beta.1] - 2026-12-27
+
+- Android: save a web page's summary from SearchUP. Save to Delta Notes opens it as a new note in a Web Summaries folder, with the page's title, a link to it and the date
+- Android: Notes is in the share menu. Text or a link shared from any app becomes a new Quick Note
+
 ## [1.0.12] - 2026-12-26
 
 - Phones: a new look with bigger buttons, in the style of SearchUP. Round buttons that swell when you press them, pill-shaped search, switches and task options, and smoother, springier animations. Every theme keeps its own colours

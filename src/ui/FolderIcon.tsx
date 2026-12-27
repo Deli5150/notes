@@ -38,7 +38,8 @@ import {
   Wallet,
   Wrench,
   Zap,
-  type LucideIcon
+  type LucideIcon,
+  Globe
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { EMOJI_GROUPS, loadEmoji, recentEmoji, rememberEmoji, searchEmoji, type Emoji } from '../lib/emoji'
@@ -89,7 +90,8 @@ export const FOLDER_ICONS: Record<string, LucideIcon> = {
   Zap,
   Flag,
   Wrench,
-  Archive
+  Archive,
+  Globe
 }
 
 export const FOLDER_COLORS = ['#8b5cf6', '#ec4899', '#f43f5e', '#f97316', '#eab308', '#22c55e', '#14b8a6', '#0ea5e9', '#3b82f6', '#64748b']

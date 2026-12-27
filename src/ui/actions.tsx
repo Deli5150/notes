@@ -16,6 +16,7 @@ import { desktop, isMac } from '../lib/storage'
 import { keysLabel } from '../lib/shortcuts'
 import { noteById, useStore } from '../lib/store'
 import { useUi } from '../lib/ui'
+import { sharedHtml, summaryHtml, WEB_SUMMARIES, type Incoming } from '../lib/incoming'
 import { DEFAULT_FOLDER, QUICK_NOTES, type Folder, type Note, type Paper } from '../lib/types'
 import { confirm, openDialog, prompt, toast, type MenuItem } from './overlays'
 import { PasswordSetup } from './PasswordSetup'
@@ -58,6 +59,25 @@ export function newNote(folderId = targetFolder(), html?: string): Note {
 export function newQuickNote(): void {
   useUi.getState().select({ kind: 'folder', id: QUICK_NOTES })
   newNote(QUICK_NOTES)
+}
+
+/** A page's summary goes to Web Summaries, made the first time; anything shared becomes a Quick Note. */
+export function saveIncoming(e: Incoming): void {
+  if (!e.text.trim()) return
+  let folderId = QUICK_NOTES
+  if (e.page) {
+    folderId = WEB_SUMMARIES
+    const { folders } = useStore.getState()
+    if (!folders.some((f) => f.id === WEB_SUMMARIES)) {
+      const order = Math.max(0, ...folders.filter((f) => !f.parentId).map((f) => f.order + 1))
+      useStore.setState({ folders: [...folders, { id: WEB_SUMMARIES, name: 'Web Summaries', createdAt: Date.now(), order, icon: 'lucide:Globe' }] })
+    }
+  }
+  const note = useStore.getState().createNote(folderId, e.page ? summaryHtml(e) : sharedHtml(e.text), { name: e.title.replace(/\s+/g, ' ').trim() })
+  const ui = useUi.getState()
+  ui.select({ kind: 'folder', id: folderId })
+  ui.open(note.id)
+  useUi.setState({ settings: null, phoneNote: true })
 }
 
 export async function newFolder(parentId?: string): Promise<Folder | null> {

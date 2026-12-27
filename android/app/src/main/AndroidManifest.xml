@@ -22,6 +22,19 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- Text or a link shared from another app: a new Quick Note. -->
+            <intent-filter android:label="@string/title_activity_main">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+
+            <!-- SearchUP's "Save to Delta Notes" on a page's summary: a note in Web Summaries. -->
+            <intent-filter>
+                <action android:name="app.notes.android.SAVE_PAGE" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
 
         </activity>

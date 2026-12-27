@@ -1,6 +1,7 @@
 import { registerPlugin } from '@capacitor/core'
 import { isAndroid } from './storage'
 import type { Palette } from './themes'
+import type { Incoming } from './incoming'
 
 // The Android app's own bits (android/app/src/main/java/app/notes/android/NotesNativePlugin.java).
 
@@ -9,6 +10,7 @@ interface NotesNative {
   insets(): Promise<Partial<Insets>>
   addListener(event: 'insets', fn: (e: Insets) => void): Promise<{ remove(): Promise<void> }>
   addListener(event: 'newNote', fn: () => void): Promise<{ remove(): Promise<void> }>
+  addListener(event: 'incoming', fn: (e: Incoming) => void): Promise<{ remove(): Promise<void> }>
   addListener(event: 'record', fn: () => void): Promise<{ remove(): Promise<void> }>
   addListener(event: 'newTask', fn: () => void): Promise<{ remove(): Promise<void> }>
   addListener(event: 'pen', fn: (e: { inserted: boolean }) => void): Promise<{ remove(): Promise<void> }>
@@ -79,6 +81,11 @@ export function startInsets(): void {
 /** The Quick Settings tile or the app icon's "New note" shortcut asked for a new note. */
 export function onNewNoteRequest(fn: () => void): void {
   void native?.addListener('newNote', fn)
+}
+
+/** A page's summary from SearchUP, or something shared to Notes from another app. */
+export function onIncoming(fn: (e: Incoming) => void): void {
+  void native?.addListener('incoming', fn)
 }
 
 /** The "Start Recording" Quick Settings tile or icon shortcut: a new note, recording. */

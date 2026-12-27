@@ -184,7 +184,25 @@ public class NotesNativePlugin extends Plugin {
             JSObject ev = new JSObject();
             ev.put("day", intent.getStringExtra("day"));
             notifyListeners("openDay", ev, true);
+        } else if (MainActivity.SAVE_PAGE.equals(action) || Intent.ACTION_SEND.equals(action)) {
+            // A page's summary from SearchUP, or anything shared to Notes: the page hears "incoming"
+            // and makes a note of it (src/lib/incoming.ts).
+            boolean page = MainActivity.SAVE_PAGE.equals(action);
+            intent.setAction(Intent.ACTION_MAIN);
+            // Opened again from the recent apps, Android hands over the same thing once more.
+            if ((intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return;
+            JSObject ev = new JSObject();
+            ev.put("page", page);
+            ev.put("title", extra(intent, page ? "title" : Intent.EXTRA_SUBJECT, 300));
+            ev.put("url", page ? extra(intent, "url", 4000) : "");
+            ev.put("text", extra(intent, page ? "text" : Intent.EXTRA_TEXT, 200000));
+            notifyListeners("incoming", ev, true);
         }
+    }
+
+    private static String extra(Intent intent, String name, int most) {
+        CharSequence s = intent.getCharSequenceExtra(name);
+        return s == null ? "" : s.subSequence(0, Math.min(s.length(), most)).toString();
     }
 
     @Override
