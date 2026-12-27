@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.13] - 2026-12-27
+
+- Android: save a web page's summary from SearchUP. Save to Delta Notes opens it as a new note with the page's title, a link to it and the date
+- Android, Mac and Windows: saved summaries are kept in Web Summaries, in the drop-down menu with All Notes and Quick Notes. It shows once there's a summary in it
+- Android: Notes is in the share menu. Text or a link shared from any app becomes a new Quick Note
+- Android: when the phone closes Notes in the background, coming back to it no longer repeats what it was opened for, such as a new note or a recording
+
 ## [1.0.13-beta.2] - 2026-12-27
 
 - Android, Mac and Windows: Web Summaries is in the drop-down menu with All Notes and Quick Notes, instead of among your pinned folders. The summaries you already saved move there by themselves
