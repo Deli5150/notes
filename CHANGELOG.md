@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.0.14] - 2026-12-31
+
+- Tasks in Google Calendar (Android): Notes asks once to use your calendar, then tasks with a day show up in your main Google calendar on their own, at their time for half an hour or all day if they have no time. Editing a task changes its event, and finishing, archiving or deleting it takes the event out. It uses the Google account on your phone, so there's nothing to sign in to, and Notes asks your phone to send each change to Google right away
+- Only one device puts tasks in the calendar, so nothing shows twice; Settings → Tasks → Google Calendar shows where they go, with Update Now and Use This Device
+- Mac and Windows: clicking a task in the sidebar opens its details, like clicking a card on the Board
+
 ## [1.0.14-beta.4] - 2026-12-31
 
 - Mac and Windows: clicking a task in the sidebar opens its details (description, checklist, status, priority, labels, due date and more), like clicking a card on the Board
