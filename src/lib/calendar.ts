@@ -122,7 +122,7 @@ export function startCalendar(): void {
   if (!androidCalendar) return
   const cal = androidCalendar
   let timer: ReturnType<typeof setTimeout> | null = null
-  const later = (ms = 1500) => {
+  const later = (ms = 300) => {
     if (timer) clearTimeout(timer)
     timer = setTimeout(() => void syncCalendar(), ms)
   }

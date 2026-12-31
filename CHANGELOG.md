@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.0.14-beta.3] - 2026-12-31
+
+- Tasks in Google Calendar (Android) show up much sooner: Notes asks your phone to send the change to Google right away instead of waiting for its next calendar sync
+
 ## [1.0.14-beta.2] - 2026-12-30
 
 - Tasks in Google Calendar (Android) is now automatic, with no switch: Notes asks once to use your calendar, then tasks with a day go in your main Google calendar. Settings → Tasks → Google Calendar shows where they go, with Update Now

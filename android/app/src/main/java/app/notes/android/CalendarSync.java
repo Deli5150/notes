@@ -111,6 +111,7 @@ final class CalendarSync {
             removed++;
         }
         save(ctx, map);
+        if (added + changed + removed > 0) syncNow(ctx, calendarId);
         JSObject r = new JSObject();
         r.put("added", added);
         r.put("changed", changed);
@@ -132,6 +133,24 @@ final class CalendarSync {
         n += cr.delete(CalendarContract.Events.CONTENT_URI, CalendarContract.Events.CUSTOM_APP_PACKAGE + " = ?", new String[] { ctx.getPackageName() });
         save(ctx, new JSONObject());
         return n;
+    }
+
+    /**
+     * Asks Android to send the calendar's changes to Google now, rather than whenever the account's
+     * own sync next runs (which can take minutes), so the task shows in Google Calendar on the web and
+     * other devices straight away. The phone's Calendar app reads the provider, so it has them already.
+     */
+    static void syncNow(Context ctx, long calendarId) {
+        String[] cols = { CalendarContract.Calendars.ACCOUNT_NAME, CalendarContract.Calendars.ACCOUNT_TYPE };
+        try (Cursor c = ctx.getContentResolver().query(ContentUris.withAppendedId(CalendarContract.Calendars.CONTENT_URI, calendarId), cols, null, null, null)) {
+            if (c == null || !c.moveToFirst()) return;
+            android.os.Bundle extras = new android.os.Bundle();
+            extras.putBoolean(ContentResolver.SYNC_EXTRAS_MANUAL, true);
+            extras.putBoolean(ContentResolver.SYNC_EXTRAS_EXPEDITED, true);
+            ContentResolver.requestSync(new android.accounts.Account(c.getString(0), c.getString(1)), CalendarContract.AUTHORITY, extras);
+        } catch (Exception e) {
+            android.util.Log.w("NotesCalendar", "Couldn't ask for a calendar sync", e);
+        }
     }
 
     private static ContentValues values(Context ctx, long calendarId, String key, JSONObject e) {
