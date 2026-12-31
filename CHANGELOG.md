@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.0.14-beta.4] - 2026-12-31
+
+- Mac and Windows: clicking a task in the sidebar opens its details (description, checklist, status, priority, labels, due date and more), like clicking a card on the Board
+
 ## [1.0.14-beta.3] - 2026-12-31
 
 - Tasks in Google Calendar (Android) show up much sooner: Notes asks your phone to send the change to Google right away instead of waiting for its next calendar sync

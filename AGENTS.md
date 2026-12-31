@@ -158,7 +158,7 @@ features and build commands.
   feature): kanban columns in `settings.taskColumns` (synced; colour, card limit, one `done` column
   that ticks its cards, collapse, sort, reorder by dragging the header), labels in
   `settings.taskLabels` (Labels dialog: Board's Labels button, or Edit beside Labels in a task's details), cards dragged by pointer events (touch: long press), right-click menu,
-  `openCard` details dialog (pictures, description, checklist, status, priority, labels, due, link, archive; full screen on a phone, where tapping a task in the list opens it too). The scroll wheel
+  `openCard` details dialog (pictures, description, checklist, status, priority, labels, due, link, archive; full screen on a phone; clicking a task in the sidebar's list opens it too, on the desktop as well (user's request, 2026-12-31, TaskRow `open`), while the calendar's day list keeps the inline editor there). The scroll wheel
   outside a column scrolls the Board sideways (a column scrolls its own cards).
   Archived tasks are hidden everywhere but the Archived dialog. Ticking a repeating task moves it
   to its next day. Reminders (src/lib/reminders.ts): a task with a day and a time. Desktop: the page sends

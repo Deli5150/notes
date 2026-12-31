@@ -33,7 +33,7 @@ export function AllTasks({ tasks, searching }: { tasks: Task[]; searching?: bool
             {done && (
               <>
                 {g.tasks.map((t) => (
-                  <TaskRow key={t.id} task={t} showDate />
+                  <TaskRow key={t.id} task={t} showDate open />
                 ))}
                 <button className="tasks-clear" onClick={() => clearCompleted(g.tasks)}>
                   Clear Completed
@@ -47,7 +47,7 @@ export function AllTasks({ tasks, searching }: { tasks: Task[]; searching?: bool
               {g.label} <span className="task-group-count">{g.tasks.length}</span>
             </div>
             {g.tasks.map((t) => (
-              <TaskRow key={t.id} task={t} showDate={g.id !== 'today' && g.id !== 'tomorrow' && g.id !== 'someday'} />
+              <TaskRow key={t.id} task={t} showDate={g.id !== 'today' && g.id !== 'tomorrow' && g.id !== 'someday'} open />
             ))}
           </div>
         )
@@ -149,7 +149,9 @@ export function TaskBadges({ task }: { task: Task }) {
   )
 }
 
-export function TaskRow({ task, showDate }: { task: Task; showDate?: boolean }) {
+/** `open`: a click opens the whole task (openCard), as on the Board; the sidebar's list does this
+ *  everywhere (user's request, 2026-12-31), the calendar's day list only on a phone. */
+export function TaskRow({ task, showDate, open }: { task: Task; showDate?: boolean; open?: boolean }) {
   const [editing, setEditing] = useState(false)
   const [leaving, setLeaving] = useState(false)
   const store = useStore.getState()
@@ -172,11 +174,11 @@ export function TaskRow({ task, showDate }: { task: Task; showDate?: boolean }) 
         <button
           className="task-main"
           onClick={() => {
-            // A phone opens the whole task, full screen.
-            if (isPhone()) return openCard(task.id)
-            setEditing(!editing)
             // The calendar goes to its day.
             if (task.date && !editing) useUi.setState({ taskDay: task.date })
+            // A phone (full screen) and the sidebar open the whole task.
+            if (open || isPhone()) return openCard(task.id)
+            setEditing(!editing)
           }}
         >
           <span className="task-title">{task.title || 'Untitled'}</span>
