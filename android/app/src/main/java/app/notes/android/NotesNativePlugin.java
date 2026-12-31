@@ -38,9 +38,15 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import com.getcapacitor.annotation.Permission;
+import com.getcapacitor.annotation.PermissionCallback;
+import com.getcapacitor.PermissionState;
 
 /** What the page (src/lib/android.ts) asks of the Android side. */
-@CapacitorPlugin(name = "NotesNative")
+@CapacitorPlugin(
+    name = "NotesNative",
+    permissions = { @Permission(alias = "calendar", strings = { android.Manifest.permission.READ_CALENDAR, android.Manifest.permission.WRITE_CALENDAR }) }
+)
 public class NotesNativePlugin extends Plugin {
 
     // ── Sign in with Google (Sync) ──────────────────────────────────────────────────────────
@@ -289,6 +295,78 @@ public class NotesNativePlugin extends Plugin {
         } catch (Exception e) {
             call.reject("The alarms couldn't be set: " + e.getMessage());
         }
+    }
+
+    // ── Tasks in Google Calendar (CalendarSync.java, src/lib/calendar.ts) ───────────────────
+
+    /** Asks for the calendar permission if needed ({ ask: true }); answers { granted }. */
+    @PluginMethod
+    public void calendarAccess(PluginCall call) {
+        if (getPermissionState("calendar") == PermissionState.GRANTED || !call.getBoolean("ask", false)) {
+            JSObject r = new JSObject();
+            r.put("granted", getPermissionState("calendar") == PermissionState.GRANTED);
+            call.resolve(r);
+            return;
+        }
+        requestPermissionForAlias("calendar", call, "calendarAnswered");
+    }
+
+    @PermissionCallback
+    private void calendarAnswered(PluginCall call) {
+        JSObject r = new JSObject();
+        r.put("granted", getPermissionState("calendar") == PermissionState.GRANTED);
+        call.resolve(r);
+    }
+
+    @PluginMethod
+    public void calendars(PluginCall call) {
+        if (getPermissionState("calendar") != PermissionState.GRANTED) {
+            call.reject("Notes isn't allowed to use the calendar.");
+            return;
+        }
+        getBridge().execute(() -> {
+            try {
+                JSObject r = new JSObject();
+                r.put("calendars", CalendarSync.calendars(getContext()));
+                call.resolve(r);
+            } catch (Exception e) {
+                call.reject("The calendars couldn't be read: " + e.getMessage());
+            }
+        });
+    }
+
+    @PluginMethod
+    public void syncCalendar(PluginCall call) {
+        if (getPermissionState("calendar") != PermissionState.GRANTED) {
+            call.reject("Notes isn't allowed to use the calendar.");
+            return;
+        }
+        String id = call.getString("calendarId", "");
+        com.getcapacitor.JSArray events = call.getArray("events", new com.getcapacitor.JSArray());
+        getBridge().execute(() -> {
+            try {
+                call.resolve(CalendarSync.sync(getContext(), Long.parseLong(id), events));
+            } catch (Exception e) {
+                call.reject("Tasks couldn't be put in the calendar: " + e.getMessage());
+            }
+        });
+    }
+
+    @PluginMethod
+    public void clearCalendar(PluginCall call) {
+        if (getPermissionState("calendar") != PermissionState.GRANTED) {
+            call.resolve();
+            return;
+        }
+        getBridge().execute(() -> {
+            try {
+                JSObject r = new JSObject();
+                r.put("removed", CalendarSync.clear(getContext()));
+                call.resolve(r);
+            } catch (Exception e) {
+                call.reject("Notes' events couldn't be removed: " + e.getMessage());
+            }
+        });
     }
 
     /** Rings now (Settings → Tasks → Test Alarm). */

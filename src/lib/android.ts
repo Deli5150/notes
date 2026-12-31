@@ -18,6 +18,10 @@ interface NotesNative {
   setAlarms(o: { alarms: AndroidAlarm[] }): Promise<void>
   testAlarm(o: { title: string; body: string }): Promise<void>
   stopAlarm(): Promise<void>
+  calendarAccess(o: { ask: boolean }): Promise<{ granted: boolean }>
+  calendars(): Promise<{ calendars: PhoneCalendar[] }>
+  syncCalendar(o: { calendarId: string; events: CalendarEvent[] }): Promise<{ added: number; changed: number; removed: number }>
+  clearCalendar(): Promise<{ removed?: number }>
   googleAuthorize(o: { interactive: boolean; scopes?: string[] }): Promise<{ accessToken: string }>
   downloadUpdate(o: { url: string; name: string; sha256?: string }): Promise<{ path: string }>
   installUpdate(o: { path: string }): Promise<{ needsPermission?: boolean; missing?: boolean }>
@@ -34,6 +38,28 @@ export interface AndroidAlarm {
   body: string
   day: string
 }
+
+/** A Google calendar on the phone (CalendarSync.java). */
+export interface PhoneCalendar {
+  id: string
+  name: string
+  account: string
+  primary: boolean
+}
+
+/** A task as a calendar event (src/lib/calendar.ts). Times are ms; an all-day one is UTC midnights. */
+export interface CalendarEvent {
+  key: string
+  title: string
+  description: string
+  allDay: boolean
+  start: number
+  end: number
+  timeZone: string
+}
+
+/** Tasks in Google Calendar (src/lib/calendar.ts). */
+export const androidCalendar = native
 
 /** Tasks' alarms on Android (src/lib/reminders.ts). */
 export const androidAlarms = native

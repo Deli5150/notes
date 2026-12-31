@@ -167,6 +167,11 @@ export interface Settings {
   googleTasks: boolean
   /** The Google account they're signed in with, to show. Per device. */
   googleTasksAccount?: string
+  /** Android: dated tasks go into a Google calendar on the phone as events (src/lib/calendar.ts). Per device. */
+  googleCalendar: boolean
+  /** The phone's calendar they go to (CalendarContract id), and its account to show. Per device. */
+  googleCalendarId?: string
+  googleCalendarName?: string
   /** Notes' "Delta Notes" task list in Google Tasks (synced, so devices share it). */
   googleTasksList?: string
   /** Google task ids of tasks deleted here, still to delete in Google Tasks (synced). */

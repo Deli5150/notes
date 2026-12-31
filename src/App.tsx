@@ -16,6 +16,7 @@ import { desktop, isAndroid, isMac } from './lib/storage'
 import { addCanvas, newNote, newQuickNote, newRecording, saveIncoming } from './ui/actions'
 import { TasksView } from './ui/Tasks'
 import { startReminders } from './lib/reminders'
+import { startCalendar } from './lib/calendar'
 import { startGoogleTasks, syncGoogleTasks, useGoogleTasks } from './lib/gsync'
 import { startSync, syncNow } from './lib/syncRunner'
 import { applyTheme } from './lib/themes'
@@ -170,6 +171,7 @@ export default function App() {
     })
     // A task's reminder was clicked: Tasks, on its day.
     startGoogleTasks()
+    startCalendar()
     startReminders((day) => {
       useUi.setState({ settings: null })
       useUi.getState().openTasks(day)

@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.0.14-beta.1] - 2026-12-30
+
+- Tasks in Google Calendar (Android): turn on Settings → Tasks → Google Calendar and tasks with a day show up in your main Google calendar, at their time for half an hour or all day if they have no time. Editing a task changes its event, and finishing, archiving or deleting it takes the event out. It uses the Google account on your phone, so there's nothing to sign in to. Turn it on on one phone only
+
 ## [1.0.13] - 2026-12-27
 
 - Android: save a web page's summary from SearchUP. Save to Delta Notes opens it as a new note with the page's title, a link to it and the date
