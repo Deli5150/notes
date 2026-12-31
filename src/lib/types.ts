@@ -167,8 +167,10 @@ export interface Settings {
   googleTasks: boolean
   /** The Google account they're signed in with, to show. Per device. */
   googleTasksAccount?: string
-  /** Android: dated tasks go into a Google calendar on the phone as events (src/lib/calendar.ts). Per device. */
-  googleCalendar: boolean
+  /** Android: Notes has asked for the calendar permission once, at start (src/lib/calendar.ts). Per device. */
+  googleCalendarAsked?: boolean
+  /** The device that puts tasks in Google Calendar (only one does, so events aren't doubled). Synced. */
+  calendarDevice?: string
   /** The phone's calendar they go to (CalendarContract id), and its account to show. Per device. */
   googleCalendarId?: string
   googleCalendarName?: string

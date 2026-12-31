@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.0.14-beta.2] - 2026-12-30
+
+- Tasks in Google Calendar (Android) is now automatic, with no switch: Notes asks once to use your calendar, then tasks with a day go in your main Google calendar. Settings → Tasks → Google Calendar shows where they go, with Update Now
+- Only one device puts tasks in the calendar, so nothing shows twice; on another Android device, Settings → Tasks → Use This Device moves it there
+
 ## [1.0.14-beta.1] - 2026-12-30
 
 - Tasks in Google Calendar (Android): turn on Settings → Tasks → Google Calendar and tasks with a day show up in your main Google calendar, at their time for half an hour or all day if they have no time. Editing a task changes its event, and finishing, archiving or deleting it takes the event out. It uses the Google account on your phone, so there's nothing to sign in to. Turn it on on one phone only

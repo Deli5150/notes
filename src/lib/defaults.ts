@@ -28,7 +28,6 @@ export const DEFAULT_SETTINGS: Settings = {
   ],
   betaUpdates: false,
   googleTasks: false,
-  googleCalendar: false,
   googleGone: [],
   translucent: true,
   quickNoteShortcut: true,

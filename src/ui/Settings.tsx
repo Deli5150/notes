@@ -22,7 +22,7 @@ import { syncNow, turnOffSync, turnOnSync, useSyncState } from '../lib/syncRunne
 import { THEMES } from '../lib/themes'
 import { useUi, type SettingsPage } from '../lib/ui'
 import { testReminder } from '../lib/reminders'
-import { calendarAvailable, chooseCalendar, phoneCalendars, syncCalendar, turnOffCalendar, turnOnCalendar, useCalendarSync } from '../lib/calendar'
+import { allowCalendar, calendarAvailable, chooseCalendar, isCalendarDevice, phoneCalendars, syncCalendar, useCalendarSync, useThisDevice } from '../lib/calendar'
 import type { PhoneCalendar } from '../lib/android'
 import { connectGoogle, disconnectGoogle, googleTasksSignedIn, syncGoogleTasks, useGoogleTasks } from '../lib/gsync'
 import { assignable, formatKeys, useKeys, useShortcuts } from '../lib/shortcuts'
@@ -744,48 +744,56 @@ function TasksPage() {
   )
 }
 
-/** Android: dated tasks as events in the phone's Google calendar (src/lib/calendar.ts). */
+/** Android: dated tasks go in the phone's main Google calendar, always (src/lib/calendar.ts). */
 function GoogleCalendarGroup() {
-  const s = useStore(useShallow((st) => ({ on: st.settings.googleCalendar, id: st.settings.googleCalendarId, name: st.settings.googleCalendarName })))
-  const { busy, error, lastRun } = useCalendarSync()
-  const [working, setWorking] = useState(false)
+  const s = useStore(useShallow((st) => ({ id: st.settings.googleCalendarId, name: st.settings.googleCalendarName, device: st.settings.calendarDevice })))
+  const { allowed, busy, error, lastRun } = useCalendarSync()
   const [problem, setProblem] = useState('')
   const [calendars, setCalendars] = useState<PhoneCalendar[]>([])
+  const mine = isCalendarDevice()
   useEffect(() => {
-    if (s.on) void phoneCalendars().then(setCalendars, () => setCalendars([]))
-  }, [s.on])
-  const turn = async (v: boolean) => {
-    setWorking(true)
-    setProblem('')
-    try {
-      if (v) await turnOnCalendar()
-      else if (await confirm({ title: 'Stop putting tasks in Google Calendar?', message: 'Notes takes the events it made out of your calendar. Your tasks stay here.', ok: 'Turn Off' })) await turnOffCalendar()
-    } catch (e) {
-      setProblem((e as Error).message)
-    } finally {
-      setWorking(false)
-    }
-  }
+    void syncCalendar()
+  }, [])
+  useEffect(() => {
+    if (allowed) void phoneCalendars().then(setCalendars, () => setCalendars([]))
+  }, [allowed])
   return (
     <>
-      <Group title="Google Calendar" footer="Uses the Google account on this phone, so there’s nothing to sign in to. Changes made in Google Calendar don’t come back to Notes. Tasks added on your other devices go in when Notes next opens here.">
-        <Row label="Show tasks in Google Calendar" sub="Tasks with a day go in your calendar: at their time for half an hour, or all day if they have no time. Finishing, archiving or deleting a task takes it out.">
-          <Toggle on={s.on} onChange={(v) => !working && void turn(v)} />
-        </Row>
-        {s.on && calendars.length > 1 && (
+      <Group title="Google Calendar" footer="Tasks with a day show up in your Google calendar, at their time for half an hour or all day if they have no time. Finishing, archiving or deleting a task takes it out. It uses the Google account on this phone, so there’s nothing to sign in to. Changes made in Google Calendar don’t come back to Notes.">
+        {allowed === false && (
+          <Row label="Tasks in Google Calendar" sub="Allow Notes to use your calendar to put your tasks in it.">
+            <button
+              className="btn btn-primary"
+              onClick={async () => {
+                setProblem('')
+                if (!(await allowCalendar())) setProblem('Android won’t ask again. Allow it in Android Settings → Apps → Notes → Permissions → Calendar, then come back.')
+              }}
+            >
+              Allow
+            </button>
+          </Row>
+        )}
+        {allowed && !mine && (
+          <Row label="Kept by another device" sub="Another of your devices puts your tasks in Google Calendar (only one does, so nothing shows twice).">
+            <button className="btn" onClick={() => void useThisDevice()}>
+              Use This Device
+            </button>
+          </Row>
+        )}
+        {allowed && mine && calendars.length > 1 && (
           <Row label="Calendar">
             <Select value={s.id ?? ''} options={calendars.map((c) => [c.id, c.primary ? c.account : `${c.name} (${c.account})`] as [string, string])} onChange={(id) => { const c = calendars.find((x) => x.id === id); if (c) void chooseCalendar(c) }} />
           </Row>
         )}
-        {s.on && (
-          <Row label={calendars.length > 1 ? 'Last updated' : `In ${s.name ?? 'your calendar'}`} sub={busy ? 'Updating…' : lastRun ? `Updated ${new Date(lastRun).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : 'Not yet'}>
+        {allowed && mine && (
+          <Row label={s.name ? `In ${s.name}` : 'Your tasks are in Google Calendar'} sub={busy ? 'Updating…' : lastRun ? `Updated ${new Date(lastRun).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : 'Not yet'}>
             <button className="btn" disabled={busy} onClick={() => void syncCalendar()}>
               Update Now
             </button>
           </Row>
         )}
       </Group>
-      {(problem || (s.on && error)) && <div className="set-error">{problem || error}</div>}
+      {(problem || (allowed && mine && error)) && <div className="set-error">{problem || error}</div>}
     </>
   )
 }
